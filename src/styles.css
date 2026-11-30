@@ -536,11 +536,10 @@ a.settings-button:hover {
   margin-bottom: 8px;
 }
 /* Judul yang ditautkan (kolom gallery_items.link_url) tetap tampak seperti judul:
-   warnanya ikut teks, penautan dibaca dari garis bawah putus-putus dan panah kecil. */
+   warnanya ikut teks, penautan dibaca dari garis bawah putus-putus dan panah kecil.
+   `display` dibiarkan inline: pada kontainer flex, Chrome tidak memakai gaya dekorasi
+   yang dituliskan, dan judul panjang juga butuh membungkus di layar sempit. */
 .viewer-details h2 a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   color: inherit;
   text-decoration-line: underline;
   text-decoration-style: dotted;
@@ -555,7 +554,8 @@ a.settings-button:hover {
   outline: none;
 }
 .viewer-details h2 a svg {
-  flex: none;
+  vertical-align: -2px;
+  margin-left: 8px;
   opacity: 0.7;
 }
 .viewer-details p {
