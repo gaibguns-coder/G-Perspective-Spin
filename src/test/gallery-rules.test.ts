@@ -41,6 +41,11 @@ import {
   type MenuKey,
   type TextKey,
 } from '@/lib/settings';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+
+const AKAR = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('aturan gerak galeri', () => {
   it('berputar dua arah dan simetris', () => {
@@ -559,5 +564,39 @@ describe('tautan judul pada kartu galeri', () => {
     expect(tautanJudul(kartu({ link_url: '//evil.com/x' }))).toBe('');
     expect(tautanJudul(kartu({ link_url: 'http://tanpa-https.co' }))).toBe('');
     expect(tautanJudul(kartu({ link_url: 'https://a.co" onmouseover="b()' }))).toBe('');
+  });
+});
+
+describe('daftar karya yang ditulis lewat migrasi dan halaman portofolio', () => {
+  const KATA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'];
+
+  it('link_url yang ditulis migrasi lolos pagar yang sama dengan konsol', () => {
+    const folder = join(AKAR, 'supabase/migrations');
+    const alamat = readdirSync(folder)
+      .filter(nama => nama.endsWith('.sql'))
+      .flatMap(nama => [...readFileSync(join(folder, nama), 'utf8').matchAll(/link_url\s*=\s*'([^']+)'/g)].map(m => m[1]));
+    expect(alamat.length).toBeGreaterThan(0);
+    for (const a of alamat) expect(tautanAman(a)).toBe(a);
+  });
+
+  it('jumlah karya yang disebut di portofolio.html cocok dengan kartu yang terpasang', () => {
+    const html = readFileSync(join(AKAR, 'portofolio.html'), 'utf8');
+    const jumlah = (html.match(/<article class="lp-item">/g) ?? []).length;
+    const kata = KATA[jumlah];
+    const awal = kata[0].toUpperCase() + kata.slice(1);
+    expect(jumlah).toBeGreaterThan(0);
+    expect(html).toContain(`"numberOfItems": ${jumlah},`);
+    expect(html).toContain(`Lihat ${jumlah} karya online`);
+    expect(html).toContain(`${jumlah} situs dapat dibuka tanpa akun`);
+    expect(html).toContain(`<h2>${awal} yang sudah tayang</h2>`);
+    expect(html).toContain(`${awal} karya bisa dibuka langsung`);
+    expect(html).toContain(`${awal} karya terbuka tanpa akun`);
+  });
+
+  it('setiap gambar kartu portofolio benar-benar ada di bundel', () => {
+    const html = readFileSync(join(AKAR, 'portofolio.html'), 'utf8');
+    const gambar = [...html.matchAll(/src="(\/karya\/[^"]+)"/g)].map(m => m[1]);
+    expect(gambar.length).toBeGreaterThan(0);
+    for (const g of gambar) expect(existsSync(join(AKAR, 'public', g)), g).toBe(true);
   });
 });
