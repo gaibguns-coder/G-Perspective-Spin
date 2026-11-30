@@ -583,22 +583,6 @@ a.settings-button:hover {
   .header-caption {
     display: none;
   }
-  /* Daftar bisa lebih panjang dari layar: satu lajur yang bisa digeser, bukan
-     lajur kedua yang menutupi koridor. */
-  .header-nav {
-    max-width: none;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 11px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .header-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .header-link {
-    font-size: 10px;
-  }
   .gallery-intro {
     margin-top: 28px;
   }
@@ -1465,6 +1449,17 @@ a.settings-button:hover {
     font-size: 10px;
     letter-spacing: 0;
   }
+  /* Daftar tautan bisa lebih panjang dari layar. Di layar sempit lajurnya tidak
+     boleh ikut menyesarkan baris kanan kepala — tombol pengaturan sampai
+     terlempar keluar layar — jadi ia dikeluarkan dari baris dan dibuat selebar
+     kepala persis di bawahnya: satu lajur yang bisa digeser. `.gallery-header`
+     sudah `position: relative`, dan celah antara dasar kepala dengan teks intro
+     cukup untuk satu baris. Tempatnya wajib di sini: aturan `.header-nav`
+     bawaan tertulis lebih akhir daripada blok responsif lama, sehingga bobot
+     yang sama kalah urutan. */
+  .header-link {
+    font-size: 10px;
+  }
   /* Ponsel tidak punya kursor, jadi petunjuk "gerakkan kursor" hanya memakan
      tempat dan terpotong di tepi kiri panggung. */
   .stage-petunjuk {
@@ -1474,6 +1469,33 @@ a.settings-button:hover {
      satu-satunya yang penuh di layar. */
   .bingkai-merek {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .header-nav {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Di 320px merek + penghitung + pil portofolio + tombol pengaturan sudah
+   penuh 9px (diukur pada rilis), jadi margin samping longgar sedikit. */
+@media (max-width: 380px) {
+  .gallery-header {
+    margin: 0 3%;
   }
 }
 
