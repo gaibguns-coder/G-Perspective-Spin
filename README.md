@@ -139,6 +139,13 @@ Sebelum halaman ini dipakai promosi:
   `node tools/gambar.cjs kecil sumber.png public/karya/nama.png 800 6` lalu
   `node tools/gambar.cjs kartu public/og-portofolio.png 6 public/karya/galeri-3d.png public/karya/deconstruction-store.png public/karya/harvest-days.png`
   Tiga sumber ditata dua kartu di atas dan satu kartu melebar di bawah; empat sumber memakai kisi 2×2.
+- Tangkapan layar Nexora Business OS diambil dengan Chrome headless pada salinan `dist/` proyek itu di folder sementara
+  (`--window-size=1440,900 --virtual-time-budget=20000 --screenshot=...`), setelah sebuah `seed.html` menanam
+  `nxr.db.v1` hasil `buildSeed()` proyek itu plus sesi demo ke `localStorage`. Alasannya: aplikasi hanya menampilkan
+  dashboard setelah identitas demo dipilih di layar masuk, dan sekali tembakan screenshot tidak bisa mengklik. Berkas
+  kerangka kerja itu tidak pernah masuk ke repo ini maupun ke proyek Nexora — hanya `public/karya/nexora-business-os.png`
+  hasil `kecil` yang tersimpan, dan hash bundel `index-B3EwNx43.js` lokal sama dengan yang tayang sehingga yang terlihat di
+  kartu memang antarmuka yang dipublikasikan.
 - Jangan menambahkan angka harga, jumlah klien, atau rating yang tidak bisa dibuktikan. FAQ sengaja tidak mencantumkan harga karena belum ada daftar tarif yang disepakati.
 
 ## Aturan teknis

@@ -17,7 +17,7 @@
     <meta property="og:title" content="Portofolio Karya Website — G-Perspective" />
     <meta
       property="og:description"
-      content="Tiga karya bisa dibuka langsung: galeri foto 3D, toko streetwear, dan game realtime."
+      content="Empat karya bisa dibuka langsung: galeri foto 3D, toko streetwear, game realtime, dan dashboard administrasi bisnis."
     />
     <meta property="og:image" content="https://g-perspective-spin-c6vh82w25x7.qoder.website/og-portofolio.png" />
     <meta property="og:image:width" content="1200" />
@@ -27,7 +27,7 @@
     <meta name="twitter:title" content="Portofolio Karya Website — G-Perspective" />
     <meta
       name="twitter:description"
-      content="Tiga karya bisa dibuka langsung: galeri foto 3D, toko streetwear, dan game realtime."
+      content="Empat karya bisa dibuka langsung: galeri foto 3D, toko streetwear, game realtime, dan dashboard administrasi bisnis."
     />
     <meta name="twitter:image" content="https://g-perspective-spin-c6vh82w25x7.qoder.website/og-portofolio.png" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -46,7 +46,7 @@
         "name": "Portofolio karya website G-Perspective",
         "description": "Karya website yang dibuat dan dipublikasikan, sebagian dapat dibuka publik.",
         "itemListOrder": "https://schema.org/ItemListOrderDescending",
-        "numberOfItems": 3,
+        "numberOfItems": 4,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -77,6 +77,16 @@
               "url": "https://harvest-days-c6vh82w25x7.qoder.website/",
               "description": "Game bertani realtime di browser: ladang, ternak, pabrik, misi, toko, peringkat pemain, dan pertukaran antar pemain."
             }
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "item": {
+              "@type": "WebSite",
+              "name": "Nexora Business OS",
+              "url": "https://g-bisnis-adm-c6vh82w25x7.qoder.website/",
+              "description": "Dashboard dan sistem administrasi bisnis modular untuk distributor retail FMCG: sebelas modul, hak akses lima role, audit, ekspor CSV. Prototipe front-end dengan data demonstrasi, tanpa backend."
+            }
           }
         ]
       }
@@ -91,7 +101,7 @@
             "name": "Karya mana yang bisa saya buka sendiri?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tiga situs terbuka publik tanpa login: galeri 3D G-Perspective-Spin, toko Deconstruction Store, dan game G-Harvest-Days."
+              "text": "Empat karya terbuka tanpa akun: galeri 3D G-Perspective-Spin, toko Deconstruction Store, game G-Harvest-Days, dan prototipe Nexora Business OS. Yang terakhir membuka layar pemilihan identitas demo — bukan autentikasi, karena prototipe itu berjalan tanpa backend."
             }
           },
           {
@@ -144,7 +154,7 @@
         <h1>Website yang jalan, bukan sekadar mockup.</h1>
         <p class="lp-sub">
           Semua karya di bawah ini dibuat dari percakapan sampai tayang: basis data nyata, halaman admin, dan tautan yang bisa
-          Anda buka sekarang juga. Tiga di antaranya sedang online, dua lainnya masih proyek internal.
+          Anda buka sekarang juga. Empat di antaranya sedang online, dua lainnya masih proyek internal.
         </p>
         <div class="lp-aksi">
           <a class="lp-tombol lp-utama" data-kontak="wa" href="https://wa.me/628xxxxxxxxxx?text=Halo%2C%20saya%20lihat%20portofolio%20G-Perspective" target="_blank" rel="noopener">
@@ -154,10 +164,10 @@
             </svg>
             Konsultasi lewat WhatsApp
           </a>
-          <a class="lp-tombol lp-garis" href="#karya">Lihat 3 karya online</a>
+          <a class="lp-tombol lp-garis" href="#karya">Lihat 4 karya online</a>
         </div>
         <ul class="lp-key">
-          <li>3 situs dapat dibuka publik tanpa login</li>
+          <li>4 situs dapat dibuka tanpa akun</li>
           <li data-khusus-admin>React, Next.js App Router, TanStack Start</li>
           <li data-khusus-admin>Supabase: auth, Postgres + RLS, Edge Function</li>
           <li>PWA pasang-ke-homepage + mode luring</li>
@@ -167,7 +177,7 @@
       <section id="karya" class="lp-karya">
         <div>
           <p class="lp-eyebrow">Karya</p>
-          <h2>Tiga yang sudah tayang</h2>
+          <h2>Empat yang sudah tayang</h2>
           <p class="lp-tag">
             Gambar pada kartu adalah tangkapan layar asli dari situs yang dipublikasikan, bukan desain ulang di Figma. Kartu
             pertama memakai ilustrasi terowongan perspektif karena galerinya masih menunggu foto dari pemiliknya.
@@ -271,6 +281,41 @@
               </p>
             </div>
           </article>
+
+          <article class="lp-item">
+            <figure>
+              <img
+                src="/karya/nexora-business-os.png"
+                width="800"
+                height="500"
+                loading="lazy"
+                decoding="async"
+                alt="Dashboard Nexora Business OS: bilah kiri sebelas modul, kartu KPI penjualan dan margin, grafik penjualan bersih, dan daftar hal yang perlu diperhatikan."
+              />
+            </figure>
+            <div class="lp-item-isi">
+              <p class="lp-badge lp-terbatas">Aktif · prototipe demo</p>
+              <h3>Nexora Business OS</h3>
+              <p class="lp-tag">Sistem administrasi bisnis distributor retail</p>
+              <p>
+                Sebelas modul dalam satu basis kode — dashboard KPI, produk, stok, penjualan, pembelian, pelanggan, karyawan,
+                tugas, laporan, dokumen, pengaturan — sehingga paket yang berbeda dijual dari kode yang sama: modul nonaktif
+                hilang dari navigasi dan rutenya menolak akses. Lima role membatasi tampilan, tombol, dan kolom sensitif; stok
+                hanya berubah lewat mutasi beralasan, dan setiap tindakan tercatat di jejak audit. Prototipe front-end murni:
+                angkanya data demonstrasi, perhitungannya jalan di browser, tanpa backend.
+              </p>
+              <ul class="lp-teknologi" data-khusus-admin>
+                <li>React 19</li>
+                <li>TypeScript</li>
+                <li>Vite 6</li>
+                <li>RBAC ±50 izin</li>
+                <li>Ekspor/impor CSV</li>
+              </ul>
+              <p class="lp-tautan">
+                <a class="lp-kecil" href="https://g-bisnis-adm-c6vh82w25x7.qoder.website/" target="_blank" rel="noopener">Buka prototipe</a>
+              </p>
+            </div>
+          </article>
         </div>
 
         <div class="lp-arsip">
@@ -298,7 +343,7 @@
       <section id="kemampuan" class="lp-kotak">
         <div>
           <p class="lp-eyebrow">Kemampuan</p>
-          <h2>Yang dikerjakan pada ketiganya</h2>
+          <h2>Yang dikerjakan pada karya-karya ini</h2>
         </div>
         <dl>
           <div>
@@ -307,7 +352,7 @@
           </div>
           <div>
             <dt>Backend dan keamanan data</dt>
-            <dd>Supabase Postgres dengan Row Level Security, Edge Function untuk logika server, dan kunci rahasia yang tetap di sisi server.</dd>
+            <dd>Karya yang butuh server memakai Supabase Postgres dengan Row Level Security, Edge Function untuk logika server, dan kunci rahasia yang tetap di sisi server. Nexora Business OS justru sengaja tanpa backend — prototipe front-end dengan data demonstrasi, supaya hak aksesnya bisa diuji langsung.</dd>
           </div>
           <div>
             <dt>Grafik 3D dan sprite</dt>
@@ -360,8 +405,9 @@
         <details>
           <summary>Karya mana yang bisa saya buka sendiri?</summary>
           <p>
-            G-Perspective-Spin, Deconstruction Store, dan G-Harvest-Days terbuka publik tanpa login dan bisa Anda buka detik
-            ini juga.
+            Keempatnya bisa dibuka detik ini juga tanpa akun: G-Perspective-Spin, Deconstruction Store, G-Harvest-Days, dan
+            Nexora Business OS. Pada Nexora, layar pertamanya hanya memilih identitas demo untuk memperlihatkan pembatasan hak
+            akses — tidak ada kata sandi, karena prototipe itu memang berjalan tanpa backend.
           </p>
         </details>
         <details>
