@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { tautanAman } from './settings';
 import { INITIAL_SLOT_COUNT } from './motion';
 
 export interface GalleryItem {
@@ -12,6 +13,8 @@ export interface GalleryItem {
   image_url: string | null;
   /** Isi kolom image_url apa adanya — `image_url` di atas sudah ditambah URL bucket. */
   image_ref: string | null;
+  /** Alamat situs yang dibuka saat judul kartu diklik (kolom link_url). */
+  link_url: string | null;
 }
 
 export interface SongItem {
@@ -55,9 +58,11 @@ function publicUrl(bucket: string, path: string) {
 }
 
 export async function listGallery(): Promise<GalleryItem[]> {
+  /* `*`, bukan daftar kolom: meminta link_url yang belum ada membuat PostgREST menolak
+     seluruh baris (PGRST204), jadi galeri kehilangan semua kartunya, bukan hanya tautannya. */
   const { data, error } = await supabase
     .from('gallery_items')
-    .select('id,title,description,image_path,image_url,position')
+    .select('*')
     .order('position', { ascending: true })
     .order('created_at', { ascending: true });
 
@@ -66,6 +71,7 @@ export async function listGallery(): Promise<GalleryItem[]> {
     ...item,
     image_ref: item.image_url ?? null,
     image_url: item.image_url || (item.image_path ? publicUrl(IMAGE_BUCKET, item.image_path) : null),
+    link_url: item.link_url ?? null,
   }));
 }
 
@@ -122,6 +128,18 @@ export interface GalleryDraft {
   removeImage: boolean;
   /** Alamat gambar lain (mis. /karya/galeri-3d.png). Mengisi ini mengosongkan unggahan. */
   url: string;
+  /** Alamat situs yang dibuka saat judul kartu diklik (mis. https://toko.../). */
+  link: string;
+}
+
+/**
+ * Alamat yang boleh dipakai sebagai `href` judul kartu. Bingkai contoh tidak pernah
+ * menautkan judulnya: namanya juga bikinan src/lib/contoh.ts, jadi tautan ke situs
+ * sungguhan akan mengklaim karya yang tidak ada. `tautanAman()` adalah satu-satunya
+ * penyaring — pagar yang sama dipakai menu `taut:` dan CHECK gallery_items.link_url.
+ */
+export function tautanJudul(item: Pick<GalleryItem, 'image_url' | 'link_url'>): string {
+  return item.image_url ? tautanAman(item.link_url) : '';
 }
 
 /**
@@ -148,6 +166,11 @@ export async function saveGalleryItem(
   if (alamat && !/^(\/[^/]|https:\/\/)/.test(alamat)) {
     throw new Error('Alamat gambar harus diawali "/" atau "https://".');
   }
+  /* Pintu yang sama untuk kolom tautan: isinya masuk ke href, bukan ke src. */
+  const tautan = tautanAman(draft.link);
+  if (draft.link.trim() && !tautan) {
+    throw new Error('Alamat web judul harus diawali "/", "#", atau "https://" — tanpa spasi.');
+  }
 
   let newPath: string | null = null;
   const oldPath = existing?.image_path ?? null;
@@ -173,6 +196,7 @@ export async function saveGalleryItem(
     description: draft.description.trim().slice(0, 5000),
     image_path: newPath ?? (draft.removeImage ? null : oldPath),
     image_url: newPath ? null : alamat.slice(0, 600) || null,
+    link_url: tautan || null,
   };
 
   const query = existing
@@ -298,5 +322,6 @@ export function demoSlots(jumlah: number = INITIAL_SLOT_COUNT): GalleryItem[] {
     position: i + 1,
     image_url: null,
     image_ref: null,
+    link_url: null,
   }));
 }

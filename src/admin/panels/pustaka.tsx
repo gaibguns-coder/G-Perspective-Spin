@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   Check,
+  Globe,
   ImageIcon,
   Link as LinkIcon,
   Loader2,
@@ -26,6 +27,7 @@ import {
   nextPosition,
   renameSong,
   saveGalleryItem,
+  tautanJudul,
   uploadSongs,
   type GalleryItem,
   type SongItem,
@@ -59,6 +61,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
   const [deskripsi, setDeskripsi] = useState('');
   const [berkas, setBerkas] = useState<File | null>(null);
   const [alamat, setAlamat] = useState('');
+  const [tautan, setTautan] = useState('');
   const [hapusGambar, setHapusGambar] = useState(false);
   const [sedang, setSedang] = useState(false);
   const [menghapus, setMenghapus] = useState<GalleryItem | null>(null);
@@ -86,6 +89,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     setDeskripsi(item === 'baru' ? '' : item.description);
     setBerkas(null);
     setAlamat(item === 'baru' ? '' : item.image_ref ?? '');
+    setTautan(item === 'baru' ? '' : item.link_url ?? '');
     setHapusGambar(false);
     setPapan('');
   };
@@ -110,7 +114,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     try {
       const yatim = await saveGalleryItem(
         rapi(aktif),
-        { title: judul, description: deskripsi, file: berkas, removeImage: hapusGambar, url: alamat },
+        { title: judul, description: deskripsi, file: berkas, removeImage: hapusGambar, url: alamat, link: tautan },
         nextPosition(items),
       );
       await baca();
@@ -190,7 +194,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
                   type="button"
                   className="ad-rel-item"
                   data-active={terpilih === item.id}
-                  title={item.title}
+                  title={tautanJudul(item) ? `${item.title} — ${tautanJudul(item)}` : item.title}
                   onClick={() => bentuk(item)}
                 >
                   <span className="ad-rel-kotak">
@@ -247,6 +251,26 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
                 <label>
                   Judul
                   <input required maxLength={160} value={judul} onChange={e => setJudul(e.target.value)} />
+                </label>
+                <label>
+                  <span className="ad-form-berkas">
+                    <Globe className="size-3.5" />
+                    Alamat web judul
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={tautan}
+                    onChange={e => setTautan(e.target.value)}
+                    placeholder="https://situs-karya-ini.com/"
+                  />
+                  <small>
+                    Judul kartu di galeri menjadi tautan yang terbuka di <b>tab baru</b>, jadi pengunjung
+                    bisa langsung melihat situs karyanya tanpa meninggalkan putaran galeri. Hanya{' '}
+                    <code>https://</code>, <code>/relatif</code>, atau <code>#hash</code> yang diterima dan
+                    alamat panjangnya di bawah 500 karakter; kosong berarti judul tetap teks biasa. Bingkai
+                    yang belum punya foto tidak pernah menautkan judulnya, karena namanya masih contoh.
+                  </small>
                 </label>
                 <label>
                   Deskripsi

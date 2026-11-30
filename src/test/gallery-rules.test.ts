@@ -11,7 +11,7 @@ import {
   VIEW_ANGLE,
 } from '@/lib/motion';
 import { dalamWebview, kenaliPeranti, langkahPemasangan } from '@/lib/pwa';
-import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, nextPosition } from '@/lib/gallery';
+import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, demoSlots, nextPosition, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { ruteKonsol } from '@/lib/routes';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
@@ -522,5 +522,42 @@ describe('tautan luar dari baris taut:', () => {
     expect(kunciTaut('toko')).toBe('taut:toko');
     expect(slugTautUnik(hasil, 'Toko')).toBe('toko-2');
     expect(slugTautUnik(kontenBawaan(), 'Sistem Administrasi')).toBe('sistem-administrasi');
+  });
+});
+
+describe('tautan judul pada kartu galeri', () => {
+  const kartu = (sebagian: Partial<GalleryItem>): GalleryItem => ({
+    id: 'x',
+    title: 'Deconstruction Store',
+    description: '',
+    image_path: null,
+    position: 1,
+    image_url: '/karya/deconstruction-store.png',
+    image_ref: '/karya/deconstruction-store.png',
+    link_url: null,
+    ...sebagian,
+  });
+
+  it('hanya kartu berfoto dan beralamat sah yang judulnya menjadi tautan', () => {
+    expect(tautanJudul(kartu({ link_url: 'https://deconstruction-store-c6vh82w25x7.qoder.website/' })))
+      .toBe('https://deconstruction-store-c6vh82w25x7.qoder.website/');
+    expect(tautanJudul(kartu({ link_url: '/portofolio.html' }))).toBe('/portofolio.html');
+    // Kolom kosong atau belum dimigrasi: judul tetap teks biasa, bukan href kosong.
+    expect(tautanJudul(kartu({}))).toBe('');
+    expect(tautanJudul(kartu({ link_url: '' }))).toBe('');
+    expect(tautanJudul(kartu({ link_url: undefined as unknown as string }))).toBe('');
+  });
+
+  it('bingkai contoh tidak pernah menautkan judulnya, meski kolomnya terisi', () => {
+    expect(tautanJudul(kartu({ image_url: null, link_url: 'https://situs-asing.co/' }))).toBe('');
+    expect(demoSlots(8).every(i => tautanJudul(i) === '')).toBe(true);
+  });
+
+  it('alamat berbahaya gugur sebelum menyentuh href', () => {
+    expect(tautanJudul(kartu({ link_url: 'javascript:alert(1)' }))).toBe('');
+    expect(tautanJudul(kartu({ link_url: 'data:text/html,<h1>x</h1>' }))).toBe('');
+    expect(tautanJudul(kartu({ link_url: '//evil.com/x' }))).toBe('');
+    expect(tautanJudul(kartu({ link_url: 'http://tanpa-https.co' }))).toBe('');
+    expect(tautanJudul(kartu({ link_url: 'https://a.co" onmouseover="b()' }))).toBe('');
   });
 });

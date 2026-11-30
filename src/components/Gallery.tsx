@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Circle,
   Expand,
+  ExternalLink,
   ImageIcon,
   Move3d,
   Pause,
@@ -38,7 +39,7 @@ import {
   type SiteContent,
   type TextKey,
 } from '@/lib/settings';
-import { checkAdminAccess, demoSlots, listGallery, type GalleryItem } from '@/lib/gallery';
+import { checkAdminAccess, demoSlots, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '@/lib/supabase';
 import { PERSPECTIVE_DASAR, advanceRotation, easeFaktor, radiusRing, tileOpacity } from '@/lib/motion';
@@ -257,6 +258,8 @@ export function Gallery() {
   const judulKartu = (item: GalleryItem) => (item.image_url ? item.title : contohTeks(nomorContoh(item)).judul);
   const ceritaKartu = (item: GalleryItem) => (item.image_url ? item.description : contohTeks(nomorContoh(item)).deskripsi);
   const ceritaTerpilih = selected ? ceritaKartu(selected) : '';
+  /* Alamat judul dibaca lewat tautanJudul(): bingkai contoh tidak pernah menautkan namanya. */
+  const tautanTerpilih = selected ? tautanJudul(selected) : '';
 
   /** Menu bilah atas: hanya halaman yang menyala, urutannya mengikuti posisi baris.
       Baris `taut:` sengaja tidak dirender di sini — alamatnya hanya dikelola di konsol. */
@@ -567,7 +570,17 @@ export function Gallery() {
             )}
           </div>
           <div className="viewer-details">
-            <h2>{judulKartu(selected)}</h2>
+            {tautanTerpilih ? (
+              <h2>
+                {/* Tab baru: putaran galeri dan posisi kartu tidak boleh hilang karena melihat situs karya. */}
+                <a href={tautanTerpilih} target="_blank" rel="noopener noreferrer">
+                  {judulKartu(selected)}
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                </a>
+              </h2>
+            ) : (
+              <h2>{judulKartu(selected)}</h2>
+            )}
             {(ceritaTerpilih || ada('tileNoDesc')) && (
               <p style={ceritaTerpilih ? undefined : gaya('tileNoDesc')}>{ceritaTerpilih || isi('tileNoDesc')}</p>
             )}
