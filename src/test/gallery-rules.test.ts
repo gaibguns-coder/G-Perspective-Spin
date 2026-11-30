@@ -22,7 +22,6 @@ import {
   DEFAULT_BLOCKS,
   DEFAULT_SETTINGS,
   daftarHalaman,
-  daftarTautan,
   blokOf,
   fontStackOf,
   gabung,
@@ -462,7 +461,7 @@ describe('kontak yang disunting dari panel Metadata', () => {
   });
 });
 
-describe('tautan bilah dari baris taut:', () => {
+describe('tautan luar dari baris taut:', () => {
   it('hanya alamat bers bentuk sah yang diterima', () => {
     expect(tautanAman('https://g-bisnis-adm-c6vh82w25x7.qoder.website')).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
     expect(tautanAman('/ceopusat/')).toBe('/ceopusat/');
@@ -498,18 +497,24 @@ describe('tautan bilah dari baris taut:', () => {
     expect(hasil.menus['bagian-lain']).toBeUndefined();
   });
 
-  it('daftar hanya menampikan baris menyala dan beralamat sah, tuas admin menyaring pengunjung', () => {
+  it('baris taut: tidak pernah masuk bilah galeri, tetapi tetap utuh di daftar konsol', () => {
     const hasil = gabung([], [
       { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 1, tautan: 'https://g-bisnis-adm-c6vh82w25x7.qoder.website', hanya_admin: false },
       { key: 'taut:konsol', label: 'Konsol Kelola', hint: '', enabled: true, position: 2, tautan: '/ceopusat/', hanya_admin: true },
       { key: 'taut:mati', label: 'Mati', hint: '', enabled: false, position: 3, tautan: 'https://mati.co', hanya_admin: false },
       { key: 'taut:kosong', label: 'Tanpa alamat', hint: '', enabled: true, position: 4, tautan: '', hanya_admin: false },
+      { key: 'hal:tentang', label: 'Tentang', hint: '', enabled: true, position: 5 },
     ]);
-    expect(daftarTautan(hasil).map(t => t.key)).toEqual(['taut:administrasi']);
-    expect(daftarTautan(hasil, true).map(t => t.key)).toEqual(['taut:administrasi', 'taut:konsol']);
-    expect(daftarTautan(hasil, true).find(t => t.key === 'taut:konsol')?.href).toBe('/ceopusat/');
-    // Tidak ada baris → daftar kosong, bukan error.
-    expect(daftarTautan(kontenBawaan())).toEqual([]);
+    // Bilah atas galeri hanya merender halaman `hal:` — alamat luar tidak muncul di depan.
+    expect(daftarHalaman(hasil).map(h => h.slug)).toEqual(['tentang']);
+    // Daftar konsol menampilkan semua baris `taut:` apa adanya, mati maupun hidup.
+    expect(Object.keys(hasil.menus).filter(adalahTaut)).toEqual(['taut:administrasi', 'taut:konsol', 'taut:mati', 'taut:kosong']);
+    expect(hasil.menus['taut:administrasi']?.link).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    expect(hasil.menus['taut:administrasi']?.hint).toBe('Nexora');
+    expect(hasil.menus['taut:konsol']?.adminOnly).toBe(true);
+    expect(hasil.menus['taut:mati']?.on).toBe(false);
+    // Tidak ada baris `taut:` sama sekali → daftar kosong, bukan error.
+    expect(Object.keys(kontenBawaan().menus).filter(adalahTaut)).toEqual([]);
   });
 
   it('kunci tautan memakai slug unik dan tidak menimpa baris yang sudah ada', () => {

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Circle,
   Expand,
   ImageIcon,
@@ -24,7 +23,6 @@ import {
   bacaPreferensi,
   blokOf,
   daftarHalaman,
-  daftarTautan,
   fontStackOf,
   gayaBlok,
   kontenBawaan,
@@ -260,9 +258,9 @@ export function Gallery() {
   const ceritaKartu = (item: GalleryItem) => (item.image_url ? item.description : contohTeks(nomorContoh(item)).deskripsi);
   const ceritaTerpilih = selected ? ceritaKartu(selected) : '';
 
-  /** Menu bilah atas: hanya halaman yang menyala, urutannya mengikuti posisi baris. */
+  /** Menu bilah atas: hanya halaman yang menyala, urutannya mengikuti posisi baris.
+      Baris `taut:` sengaja tidak dirender di sini — alamatnya hanya dikelola di konsol. */
   const daftarHal = daftarHalaman(content).filter(h => h.menu.on);
-  const daftarTaut = daftarTautan(content, adminAllowed);
   const halamanAktif = hal === null ? null : daftarHalaman(content).find(h => h.slug === hal) ?? null;
   const membuka = hal !== null;
 
@@ -330,30 +328,13 @@ export function Gallery() {
               </span>
             )}
 
-            {(daftarHal.length > 0 || daftarTaut.length > 0) && (
+            {daftarHal.length > 0 && (
               <nav className="header-nav" aria-label="Menu halaman">
                 {daftarHal.map(h => (
                   <a key={h.slug} className="header-link" href={ruteHal(h.slug)} data-aktif={hal === h.slug || undefined}>
                     {h.menu.label}
                   </a>
                 ))}
-                {/* Baris `taut:` dari konsol; alamat luar dibuka di tab baru supaya
-                    pengunjung yang sedang melihat kincin tidak kehilangan tempatnya. */}
-                {daftarTaut.map(t => {
-                  const luar = t.href.startsWith('https:');
-                  return (
-                    <a
-                      key={t.key}
-                      className="header-link"
-                      href={t.href}
-                      title={t.hint || t.label}
-                      {...(luar ? { target: '_blank', rel: 'noopener noreferrer' } : null)}
-                    >
-                      {t.label}
-                      {luar && <ArrowUpRight className="header-link-luar size-3" aria-hidden="true" />}
-                    </a>
-                  );
-                })}
               </nav>
             )}
 

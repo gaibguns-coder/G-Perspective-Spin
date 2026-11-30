@@ -64,10 +64,10 @@ export const PANEL: PanelDef[] = [
   },
   {
     id: 'tautan',
-    label: 'Tautan bilah',
+    label: 'Tautan luar',
     grup: 'Konten',
     ikon: Link2,
-    petunjuk: 'Menu pada bilah atas beserta alamatnya',
+    petunjuk: 'Alamat tiap menu — hanya dibaca di konsol, tidak di bilah galeri',
     jenis: 'draf',
     render: () => <PanelTautan />,
   },

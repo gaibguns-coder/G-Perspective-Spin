@@ -41,7 +41,7 @@ export interface AdminDraft {
   /** Membuat satu halaman kustom (baris menu + dua baris teks); mengembalikan slug-nya. */
   tambahHalaman: (nama: string) => string;
   hapusHalaman: (slug: string) => void;
-  /** Membuat satu baris `taut:` untuk bilah atas; mengembalikan kunci barisnya. */
+  /** Membuat satu baris `taut:`; alamatnya hanya dibaca di daftar konsol. Mengembalikan kunci barisnya. */
   tambahTautan: (nama: string, link: string) => string;
   hapusTautan: (key: string) => void;
   setSemua: (next: SiteContent) => void;
@@ -198,7 +198,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         const bersih = nama.trim() || 'Tautan baru';
         sunting(p => ({
           ...p,
-          menus: { ...p.menus, [key]: { label: bersih, hint: 'Menu pada bilah atas galeri.', on: true, link: tautanAman(link), adminOnly: false } },
+          menus: { ...p.menus, [key]: { label: bersih, hint: 'Alamat luar, hanya dibaca di daftar ini.', on: true, link: tautanAman(link), adminOnly: false } },
         }));
         return key;
       },

@@ -9,9 +9,8 @@ import { tukarKunci } from './konten';
 import './konten.css';
 
 /**
- * Baris `taut:` pada site_menus: satu baris = satu menu pada bilah atas galeri yang
- * membuka alamatnya. Panel ini memisahkannya dari daftar bagian halaman supaya
- * administrator tidak mencari di dua tempat.
+ * Baris `taut:` pada site_menus. Alamatnya tidak lagi dirender di bilah atas galeri —
+ * daftar inilah satu-satunya tempat tautan itu dibaca, lengkap sebagai deskripsi tiap baris.
  */
 export function PanelTautan() {
   const { draft, menuBaru, tambahTautan, hapusTautan, setSemua } = useAdmin();
@@ -22,9 +21,8 @@ export function PanelTautan() {
   const [konfirmasi, setKonfirmasi] = useState<string | null>(null);
 
   const sah = tautanAman(alamat);
-  const terpakai = daftar.filter(m => m.on && tautanAman(m.link));
-  const publik = terpakai.filter(m => !m.adminOnly).length;
-  const khususAdmin = terpakai.length - publik;
+  const aktif = daftar.filter(m => m.on && tautanAman(m.link));
+  const hanyaAdmin = aktif.filter(m => m.adminOnly).length;
 
   function buat(e: React.FormEvent) {
     e.preventDefault();
@@ -38,10 +36,11 @@ export function PanelTautan() {
       <div className="ad-kepala">
         <Link2 className="size-4 text-primary" />
         <div>
-          <h2>Tautan bilah</h2>
+          <h2>Tautan luar</h2>
           <p>
-            Setiap baris ditulis di <code>site_menus</code> dengan kunci <code>taut:&lt;nama&gt;</code> dan muncul di
-            daftar bilah atas galeri. Alamat boleh <code>/relatif</code>, <code>#hash</code>, atau <code>https://penuh</code>.
+            Setiap baris ditulis di <code>site_menus</code> dengan kunci <code>taut:&lt;nama&gt;</code>. Alamatnya{' '}
+            <b>tidak ditampilkan di bilah atas galeri</b> — daftar ini tempatnya, dan tiap baris dibaca di sini sebagai
+            nama, alamat, dan catatan. Alamat boleh <code>/relatif</code>, <code>#hash</code>, atau <code>https://penuh</code>.
           </p>
         </div>
       </div>
@@ -82,7 +81,7 @@ export function PanelTautan() {
       ) : (
         <Grup
           judul={`Daftar tautan (${daftar.length})`}
-          petunjuk={`${publik} terlihat semua pengunjung, ${khususAdmin} hanya akun admin. Panah menyusun urutan menu di bilah atas.`}
+          petunjuk={`${aktif.length} dari ${daftar.length} baris menyala dan beralamat sah, ${hanyaAdmin} ditandai hanya-admin. Panah menyusun urutan baris di daftar ini.`}
         >
           {daftar.map((m, i) => {
             const alamatSah = tautanAman(m.link);
@@ -93,26 +92,28 @@ export function PanelTautan() {
                     {m.label}
                     {m.adminOnly && <ShieldCheck className="size-3.5" aria-label="Hanya admin" />}
                   </span>
-                  <span className="ad-teks-isi">{alamatSah || m.link || '— tanpa alamat —'}</span>
+                  <span className="ad-teks-isi">
+                    {(alamatSah || m.link || '— tanpa alamat —') + (m.hint ? ` — ${m.hint}` : '')}
+                  </span>
                   <span className="ad-hal-slug">{m.key}</span>
                   <span className="ad-teks-tuas" onClick={e => e.preventDefault()}>
                     <Switch checked={m.on} onChange={on => menuBaru(m.key, { on })} label={m.label} />
                   </span>
                 </summary>
                 <div className="ad-teks-badan">
-                  <Isian label="Nama pada menu" petunjuk="Teks yang dibaca pengunjung di bilah atas." max={60} value={m.label} onChange={label => menuBaru(m.key, { label })} />
+                  <Isian label="Nama baris" petunjuk="Judul yang dibaca di daftar ini; bilah atas galeri tidak lagi memakainya." max={60} value={m.label} onChange={label => menuBaru(m.key, { label })} />
                   <Isian
                     label="Alamat tujuan"
                     jenis="alamat"
                     max={500}
                     placeholder="https://situsanda.com"
                     value={m.link}
-                    petunjuk={alamatSah ? 'Disimpan apa adanya, hanya https, /relatif, dan #hash yang diterima.' : 'Belum sah — menu ini tidak akan muncul sampai alamatnya betul.'}
+                    petunjuk={alamatSah ? 'Disimpan apa adanya, hanya https, /relatif, dan #hash yang diterima.' : 'Belum sah — alamat tidak bisa dibuka dari baris ini sampai betul.'}
                     onChange={link => menuBaru(m.key, { link })}
                   />
                   <Isian label="Catatan" petunjuk="Baris hint pada tabel, hanya dibaca di konsol." max={160} value={m.hint} onChange={hint => menuBaru(m.key, { hint })} />
-                  <Baris label="Hanya untuk akun admin" petunjuk="Nyalakan untuk alamat yang tidak perlu diketahui pengunjung, misalnya konsol.">
-                    <Sakelar checked={m.adminOnly} onChange={adminOnly => menuBaru(m.key, { adminOnly })} label={`Sembunyikan ${m.label} dari pengunjung`} />
+                  <Baris label="Hanya untuk akun admin" petunjuk="Penanda pada baris ini saja, untuk memisahkan alamat internal. Barisnya tetap terbaca publik lewat REST — yang menjaga /ceopusat tetap RLS.">
+                    <Sakelar checked={m.adminOnly} onChange={adminOnly => menuBaru(m.key, { adminOnly })} label={`Tandai ${m.label} hanya-admin`} />
                   </Baris>
                   <Baris label="Uji dan urutan">
                     <span className="ad-hal-alamat">
@@ -169,8 +170,9 @@ export function PanelTautan() {
       )}
 
       <p className="ad-catat">
-        Halaman buatan admin tetap punya menunya sendiri di panel <b>Halaman</b> (kunci <code>hal:</code>); daftar di sini
-        untuk alamat di luar halaman itu. Galeri hanya merender baris yang menyala dan beralamat sah.
+        Halaman buatan admin tetap punya menunya sendiri di panel <b>Halaman</b> (kunci <code>hal:</code>) — itulah satu-satunya
+        yang dirender di bilah atas galeri. Daftar di sini adalah alamat di luar situs ini: tidak muncul di halaman depan, jadi
+        salin alamatnya dari baris terkait atau buka lewat tombol <b>Buka</b>.
       </p>
     </div>
   );

@@ -424,27 +424,6 @@ export function daftarHalaman(content: SiteContent): HalamanKustom[] {
     });
 }
 
-/** Satu baris `taut:` yang siap dipasang ke bilah atas. */
-export interface TautanBilah {
-  key: string;
-  label: string;
-  hint: string;
-  href: string;
-  adminOnly: boolean;
-}
-
-/**
- * Daftar tautan bilah atas, urutan sama dengan posisi baris di site_menus. Baris tanpa
- * alamat sah tidak pernah ikut, dan baris `hanya_admin` hanya muncul untuk akun admin.
- */
-export function daftarTautan(content: SiteContent, admin = false): TautanBilah[] {
-  return Object.keys(content.menus)
-    .filter(adalahTaut)
-    .map(k => ({ key: k, ...content.menus[k] }))
-    .filter(m => m.on && m.link && (admin || !m.adminOnly))
-    .map(m => ({ key: m.key, label: m.label, hint: m.hint, href: m.link, adminOnly: m.adminOnly }));
-}
-
 /** Slug tautan yang belum dipakai, meniru slugUnik() untuk halaman. */
 export function slugTautUnik(content: SiteContent, nama: string): string {
   const dasar = slugBersih(nama);
