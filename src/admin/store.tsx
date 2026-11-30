@@ -6,9 +6,12 @@ import {
   kunciHal,
   kunciIsi,
   kunciJudul,
+  kunciTaut,
   loadContent,
   saveContent,
+  slugTautUnik,
   slugUnik,
+  tautanAman,
   type BlockKey,
   type MenuKey,
   type MenuSetting,
@@ -38,6 +41,9 @@ export interface AdminDraft {
   /** Membuat satu halaman kustom (baris menu + dua baris teks); mengembalikan slug-nya. */
   tambahHalaman: (nama: string) => string;
   hapusHalaman: (slug: string) => void;
+  /** Membuat satu baris `taut:` untuk bilah atas; mengembalikan kunci barisnya. */
+  tambahTautan: (nama: string, link: string) => string;
+  hapusTautan: (key: string) => void;
   setSemua: (next: SiteContent) => void;
   simpan: () => Promise<void>;
   keBawaan: () => void;
@@ -172,7 +178,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         const slug = slugUnik(draft, nama);
         sunting(p => ({
           ...p,
-          menus: { ...p.menus, [kunciHal(slug)]: { label: nama.trim() || 'Halaman baru', hint: `Halaman /hal/${slug}`, on: true } },
+          menus: { ...p.menus, [kunciHal(slug)]: { label: nama.trim() || 'Halaman baru', hint: `Halaman /hal/${slug}`, on: true, link: '', adminOnly: false } },
           texts: {
             ...p.texts,
             [kunciJudul(slug)]: { label: `Judul ${nama}`, text: nama.trim() || 'Halaman baru', color: '', font: 'Space Grotesk', visible: true },
@@ -187,8 +193,18 @@ export function AdminProvider({ children }: { children: ReactNode }) {
           const texts = Object.fromEntries(Object.entries(p.texts).filter(([k]) => k !== kunciJudul(slug) && k !== kunciIsi(slug)));
           return { ...p, menus, texts };
         }),
-      keBawaan: () => sunting(() => kontenBawaan()),
-      simpan: async () => {
+      tambahTautan: (nama, link) => {
+        const key = kunciTaut(slugTautUnik(draft, nama));
+        const bersih = nama.trim() || 'Tautan baru';
+        sunting(p => ({
+          ...p,
+          menus: { ...p.menus, [key]: { label: bersih, hint: 'Menu pada bilah atas galeri.', on: true, link: tautanAman(link), adminOnly: false } },
+        }));
+        return key;
+      },
+      hapusTautan: key =>
+        sunting(p => ({ ...p, menus: Object.fromEntries(Object.entries(p.menus).filter(([k]) => k !== key)) })),
+      keBawaan: () => sunting(() => kontenBawaan()),      simpan: async () => {
         setSimpanSedang(true);
         try {
           await saveContent(draft);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Ban, ExternalLink, FilePlus2, Globe, Search, Trash2, Type, ToggleRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { adalahHal, daftarHalaman, kunciHal, kunciIsi, kunciJudul, menuOn, ruteHal, tautanHal, type MenuKey, type MenuSetting, type TextKey } from '@/lib/settings';
+import { adalahHal, adalahTaut, daftarHalaman, kunciHal, kunciIsi, kunciJudul, menuOn, ruteHal, tautanHal, type MenuKey, type MenuSetting, type TextKey } from '@/lib/settings';
 import { Switch } from '@/components/ui/Switch';
 import { Baris, FontKeping, Grup, Isian, Sakelar } from '../fields';
 import { useAdmin } from '../store';
@@ -109,7 +109,8 @@ export function PanelTeks() {
 
 export function PanelMenu() {
   const { draft, menuBaru, urutkan } = useAdmin();
-  const kunci = Object.keys(draft.menus) as MenuKey[];
+  // Baris `taut:` adalah tautan bilah atas dan punya panel sendiri; daftar ini khusus bagian halaman.
+  const kunci = (Object.keys(draft.menus) as string[]).filter(k => !adalahTaut(k)) as MenuKey[];
   return (
     <div className="ad-isi">
       <div className="ad-kepala">
@@ -162,7 +163,7 @@ export function PanelMenu() {
 }
 
 /** Tukar posisi dua kunci tanpa mengubah isinya; urutan inilah yang jadi nomor baris di database. */
-function tukarKunci(menus: Record<string, MenuSetting>, a: string, b: string): Record<string, MenuSetting> {
+export function tukarKunci(menus: Record<string, MenuSetting>, a: string, b: string): Record<string, MenuSetting> {
   const keys = Object.keys(menus);
   const ia = keys.indexOf(a);
   const ib = keys.indexOf(b);

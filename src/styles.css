@@ -583,6 +583,22 @@ a.settings-button:hover {
   .header-caption {
     display: none;
   }
+  /* Daftar bisa lebih panjang dari layar: satu lajur yang bisa digeser, bukan
+     lajur kedua yang menutupi koridor. */
+  .header-nav {
+    max-width: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 11px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .header-link {
+    font-size: 10px;
+  }
   .gallery-intro {
     margin-top: 28px;
   }
@@ -831,8 +847,17 @@ a.settings-button:hover {
   display: flex;
   align-items: center;
   gap: 14px;
+  /* Daftar bisa berisi halaman kustom + baris `taut:`; barisnya boleh turun ke
+     dua lajur daripada memotong nama menu yang panjang. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 7px;
+  max-width: min(52ch, 46%);
 }
 .header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -849,6 +874,11 @@ a.settings-button:hover {
 .header-link[data-aktif] {
   color: var(--primary);
   border-bottom-color: var(--primary);
+}
+/* Panah kecil penanda alamat luar; sumbangannya hanya visual. */
+.header-link-luar {
+  opacity: 0.65;
+  margin-top: -1px;
 }
 
 /* ── Halaman kustom ─────────────────────────────────────────────────────── */

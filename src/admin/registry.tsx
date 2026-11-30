@@ -1,11 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
-import { Database, Globe, ImageIcon, Info, LayoutDashboard, LayoutGrid, Move3d, Music, Palette, ToggleRight, Type } from 'lucide-react';
+import { Database, Globe, ImageIcon, Info, LayoutDashboard, LayoutGrid, Link2, Move3d, Music, Palette, ToggleRight, Type } from 'lucide-react';
 import { PanelGerak } from './panels/gerak';
 import { PanelLetak } from './panels/tata-letak';
 import { PanelLagu, PanelGambar } from './panels/pustaka';
 import { PanelHalaman, PanelMenu, PanelTeks } from './panels/konten';
 import { PanelRingkas } from './panels/ringkas';
 import { PanelBasisData, PanelMeta, PanelTampilan } from './panels/situs';
+import { PanelTautan } from './panels/tautan';
 import type { ReactNode } from 'react';
 
 /**
@@ -60,6 +61,15 @@ export const PANEL: PanelDef[] = [
     petunjuk: 'Buat menu dan halaman baru',
     jenis: 'draf',
     render: () => <PanelHalaman />,
+  },
+  {
+    id: 'tautan',
+    label: 'Tautan bilah',
+    grup: 'Konten',
+    ikon: Link2,
+    petunjuk: 'Menu pada bilah atas beserta alamatnya',
+    jenis: 'draf',
+    render: () => <PanelTautan />,
   },
   {
     id: 'gerak',

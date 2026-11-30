@@ -17,10 +17,12 @@ import { contohSlot, contohTeks } from '@/lib/contoh';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
 import {
   adalahHal,
+  adalahTaut,
   DEFAULT_MOTION,
   DEFAULT_BLOCKS,
   DEFAULT_SETTINGS,
   daftarHalaman,
+  daftarTautan,
   blokOf,
   fontStackOf,
   gabung,
@@ -28,11 +30,14 @@ import {
   kunciHal,
   kunciIsi,
   kunciJudul,
+  kunciTaut,
   menuOn,
   ruteHal,
   slugBersih,
+  slugTautUnik,
   slugUnik,
   tautanHal,
+  tautanAman,
   textOf,
   type MenuKey,
   type TextKey,
@@ -302,16 +307,16 @@ describe('halaman buatan pengelola', () => {
   it('slug unik menambah akhiran, bukan menimpa halaman lama', () => {
     const content = kontenBawaan();
     expect(slugUnik(content, 'Tentang')).toBe('tentang');
-    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true };
+    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
     expect(slugUnik(content, 'Tentang')).toBe('tentang-2');
-    content.menus[kunciHal('tentang-2')] = { label: 'Tentang', hint: '', on: true };
+    content.menus[kunciHal('tentang-2')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
     expect(slugUnik(content, 'Tentang')).toBe('tentang-3');
   });
 
   it('daftar halaman hanya melihat halaman, bukan baris judul dan isinya', () => {
     const content = kontenBawaan();
     expect(daftarHalaman(content)).toEqual([]);
-    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true };
+    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
     content.texts[kunciJudul('tentang')] = { label: 'Judul', text: 'Tentang Kami', color: '', font: '', visible: true };
     content.texts[kunciIsi('tentang')] = { label: 'Isi', text: 'Halo', color: '', font: '', visible: true };
     const daftar = daftarHalaman(content);
@@ -454,5 +459,63 @@ describe('kontak yang disunting dari panel Metadata', () => {
     const tanpa = gabung([], [], null, null, null);
     expect(tanpa.info.whatsapp).toBe('');
     expect(tanpa.info.email).toBe('');
+  });
+});
+
+describe('tautan bilah dari baris taut:', () => {
+  it('hanya alamat bers bentuk sah yang diterima', () => {
+    expect(tautanAman('https://g-bisnis-adm-c6vh82w25x7.qoder.website')).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    expect(tautanAman('/ceopusat/')).toBe('/ceopusat/');
+    expect(tautanAman('#/hal/tentang')).toBe('#/hal/tentang');
+    expect(tautanAman('')).toBe('');
+    expect(tautanAman('   ')).toBe('');
+    // Skema berbahaya dan tipuan pemutus atribut.
+    expect(tautanAman('javascript:alert(1)')).toBe('');
+    expect(tautanAman('data:text/html,<h1>x</h1>')).toBe('');
+    expect(tautanAman('http://tanpa-https.com')).toBe('');
+    expect(tautanAman('HTTPS://huruf-besar.com')).toBe('');
+    expect(tautanAman('https://a.co" onmouseover="b()')).toBe('');
+    expect(tautanAman('https://a.co/spasi akhir')).toBe('');
+    // `//host` adalah protokol-relatif: keluar dari situs ini.
+    expect(tautanAman('//evil.com/x')).toBe('');
+    expect(tautanAman('https://a.co' + 'x'.repeat(500))).toBe('');
+  });
+
+  it('gabung menerima baris taut:, menolak kunci asing, dan memulihkan kolom yang belum ada', () => {
+    const hasil = gabung([], [
+      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 31, tautan: 'https://g-bisnis-adm-c6vh82w25x7.qoder.website', hanya_admin: false },
+      { key: 'taut:konsol', label: 'Konsol Kelola', hint: '', enabled: true, position: 34, tautan: '/ceopusat/', hanya_admin: true },
+      { key: 'bagian-lain', label: 'Asing', hint: '', enabled: true, position: 35, tautan: 'https://asing.co' },
+    ]);
+    expect(adalahTaut('taut:konsol')).toBe(true);
+    expect(hasil.menus['taut:konsol']?.link).toBe('/ceopusat/');
+    expect(hasil.menus['taut:konsol']?.adminOnly).toBe(true);
+    // Tabel yang belum dimigrasi: kolom tidak ada, baris tetap terbaca tapi tanpa alamat.
+    expect(hasil.menus['taut:administrasi']?.link).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    const tanpaKolom = gabung([], [{ key: 'taut:toko', label: 'Toko', hint: '', enabled: true, position: 1 }]);
+    expect(tanpaKolom.menus['taut:toko']?.link).toBe('');
+    // Kunci yang bukan bawaan, bukan `hal:`, bukan `taut:` tetap ditolak.
+    expect(hasil.menus['bagian-lain']).toBeUndefined();
+  });
+
+  it('daftar hanya menampikan baris menyala dan beralamat sah, tuas admin menyaring pengunjung', () => {
+    const hasil = gabung([], [
+      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 1, tautan: 'https://g-bisnis-adm-c6vh82w25x7.qoder.website', hanya_admin: false },
+      { key: 'taut:konsol', label: 'Konsol Kelola', hint: '', enabled: true, position: 2, tautan: '/ceopusat/', hanya_admin: true },
+      { key: 'taut:mati', label: 'Mati', hint: '', enabled: false, position: 3, tautan: 'https://mati.co', hanya_admin: false },
+      { key: 'taut:kosong', label: 'Tanpa alamat', hint: '', enabled: true, position: 4, tautan: '', hanya_admin: false },
+    ]);
+    expect(daftarTautan(hasil).map(t => t.key)).toEqual(['taut:administrasi']);
+    expect(daftarTautan(hasil, true).map(t => t.key)).toEqual(['taut:administrasi', 'taut:konsol']);
+    expect(daftarTautan(hasil, true).find(t => t.key === 'taut:konsol')?.href).toBe('/ceopusat/');
+    // Tidak ada baris → daftar kosong, bukan error.
+    expect(daftarTautan(kontenBawaan())).toEqual([]);
+  });
+
+  it('kunci tautan memakai slug unik dan tidak menimpa baris yang sudah ada', () => {
+    const hasil = gabung([], [{ key: 'taut:toko', label: 'Toko', hint: '', enabled: true, position: 1, tautan: 'https://toko.co' }]);
+    expect(kunciTaut('toko')).toBe('taut:toko');
+    expect(slugTautUnik(hasil, 'Toko')).toBe('toko-2');
+    expect(slugTautUnik(kontenBawaan(), 'Sistem Administrasi')).toBe('sistem-administrasi');
   });
 });

@@ -91,6 +91,33 @@ export const ruteHal = (slug: string) => `#/hal/${slug}`;
  */
 export const tautanHal = (slug: string) => `/${ruteHal(slug)}`;
 
+/**
+ * Tautan pada daftar bilah atas, meniru pola `hal:`: satu baris site_menus berawalan
+ * `taut:` = satu menu yang membuka alamat. Karena kolomnya baru (migrasi
+ * `supabase/migrations/0009_tautan_bilah.sql`), alamat ditulis lewat batch `tautan`
+ * yang terpisah dari `menu` supaya migrasi yang belum jalan hanya menggagalkan satu
+ * label dan seluruh tuas bagian tetap tersimpan.
+ */
+export const TAUT_AWAL = 'taut:';
+export const kunciTaut = (slug: string) => `${TAUT_AWAL}${slug}`;
+export const adalahTaut = (key: string) => key.startsWith(TAUT_AWAL);
+
+/**
+ * Pagar alamat: hanya `/relatif`, `#hash`, dan `https://penuh` yang diterima, sisanya
+ * menjadi string kosong sehingga barisnya tidak pernah dirender sebagai tautan.
+ * Bentuk ini yang menahan `javascript:`, `data:`, `//host`, spasi, kutip, dan sudut.
+ * Nilai inilah yang masuk ke atribut href, jadi penyaringan tinggal di sini — jangan
+ * dipindah ke komponen yang merender daftar.
+ */
+export function tautanAman(nilai: unknown): string {
+  const s = String(nilai ?? '').trim();
+  if (!s || s.length > 500) return '';
+  if (/["'<>\\\s]/.test(s)) return '';
+  if (/^https:\/\/[^/]+\.\w/.test(s)) return s;
+  if (/^\/[^/]/.test(s) || /^#.+/.test(s)) return s;
+  return '';
+}
+
 /** Slug halaman dari alamat saat ini; `null` berarti pengunjung melihat galeri. */
 export function slugDariAlamat(): string | null {
   const jalur = window.location.hash.replace(/^#\/?/, '');
@@ -116,6 +143,10 @@ export interface MenuSetting {
   label: string;
   hint: string;
   on: boolean;
+  /** Alamat bilah atas untuk baris berawalan `taut:`; kosong berarti baris itu bukan tautan. */
+  link: string;
+  /** Tautan yang hanya boleh dilihat akun admin, misalnya alamat konsol. */
+  adminOnly: boolean;
 }
 
 export interface Appearance {
@@ -252,7 +283,7 @@ const teks = (label: string, text: string, extra?: Partial<TextSetting>): TextSe
   ...extra,
 });
 
-const menu = (label: string, hint: string, on = true): MenuSetting => ({ label, hint, on });
+const menu = (label: string, hint: string, on = true, link = '', adminOnly = false): MenuSetting => ({ label, hint, on, link, adminOnly });
 
 export const DEFAULT_SETTINGS = {
   texts: {
@@ -393,6 +424,36 @@ export function daftarHalaman(content: SiteContent): HalamanKustom[] {
     });
 }
 
+/** Satu baris `taut:` yang siap dipasang ke bilah atas. */
+export interface TautanBilah {
+  key: string;
+  label: string;
+  hint: string;
+  href: string;
+  adminOnly: boolean;
+}
+
+/**
+ * Daftar tautan bilah atas, urutan sama dengan posisi baris di site_menus. Baris tanpa
+ * alamat sah tidak pernah ikut, dan baris `hanya_admin` hanya muncul untuk akun admin.
+ */
+export function daftarTautan(content: SiteContent, admin = false): TautanBilah[] {
+  return Object.keys(content.menus)
+    .filter(adalahTaut)
+    .map(k => ({ key: k, ...content.menus[k] }))
+    .filter(m => m.on && m.link && (admin || !m.adminOnly))
+    .map(m => ({ key: m.key, label: m.label, hint: m.hint, href: m.link, adminOnly: m.adminOnly }));
+}
+
+/** Slug tautan yang belum dipakai, meniru slugUnik() untuk halaman. */
+export function slugTautUnik(content: SiteContent, nama: string): string {
+  const dasar = slugBersih(nama);
+  let slug = dasar;
+  let i = 2;
+  while (kunciTaut(slug) in content.menus) slug = `${dasar}-${i++}`;
+  return slug;
+}
+
 /** Slug yang belum dipakai, supaya dua halaman tidak berbagi alamat. */
 export function slugUnik(content: SiteContent, nama: string): string {
   const dasar = slugBersih(nama);
@@ -456,8 +517,9 @@ export function gabung(
     return Math.min(max, Math.max(min, Math.round(n * pangkat) / pangkat));
   };
 
-  // Baris bawaan dipulihkan dari DEFAULT, sedangkan baris berawalan `hal:` diterima
-  // apa adanya: inilah jalan masuk halaman buatan admin tanpa menambah tabel.
+  // Baris bawaan dipulihkan dari DEFAULT, sedangkan baris berawalan `hal:` dan `taut:`
+  // diterima apa adanya: inilah jalan masuk halaman dan tautan buatan admin tanpa
+  // menambah tabel.
   const urutanTeks: string[] = [];
   for (const row of Array.isArray(textRows) ? (textRows as Record<string, unknown>[]) : []) {
     const key = String(row.key ?? '');
@@ -478,13 +540,17 @@ export function gabung(
   for (const row of Array.isArray(menuRows) ? (menuRows as Record<string, unknown>[]) : []) {
     const key = String(row.key ?? '');
     const lama = hasil.menus[key];
-    if (!lama && !adalahHal(key)) continue;
+    if (!lama && !adalahHal(key) && !adalahTaut(key)) continue;
     urutanMenu.push(key);
     const dasar = lama ?? menu(key, '');
     hasil.menus[key] = {
       label: str(row.label, dasar.label),
       hint: str(row.hint, dasar.hint),
       on: bool(row.enabled, true),
+      // Kolom dari 0009: selama migrasi belum dijalankan nilainya tidak ada, dan
+      // tautanAman() mengubahnya menjadi string kosong sehingga barisnya tidak tampil.
+      link: tautanAman(row.tautan ?? ''),
+      adminOnly: bool(row.hanya_admin, false),
     };
   }
   hasil.menus = ikutUrutan(hasil.menus, urutanMenu);
@@ -560,7 +626,9 @@ export async function loadContent(): Promise<SiteContent> {
   if (NOT_CONFIGURED_MESSAGE) return kontenBawaan();
   const [textRows, menuRows, appearance, motion, info, blockRows] = await Promise.all([
     coba(supabase.from('site_texts').select('key,label,body,color,font,visible,position').order('position'), null),
-    coba(supabase.from('site_menus').select('key,label,hint,enabled,position').order('position'), null),
+    // `select('*')`, bukan daftar kolom: selama migrasi 0009 belum dijalankan, meminta
+    // kolom yang belum ada akan menggagalkan seluruh baris menu, bukan hanya kolomnya.
+    coba(supabase.from('site_menus').select('*').order('position'), null),
     coba(supabase.from('site_appearance').select('*').eq('id', 1).maybeSingle(), null),
     coba(supabase.from('site_motion').select('*').eq('id', 1).maybeSingle(), null),
     coba(supabase.from('site_info').select('*').eq('id', 1).maybeSingle(), null),
@@ -611,8 +679,11 @@ export async function saveContent(next: SiteContent): Promise<void> {
     updated_at: waktu,
   }));
 
-  const blockRows = (Object.keys(next.blocks) as BlockKey[]).map((key, index) => ({
-    key,
+  const tautanRows = Object.keys(next.menus)
+    .filter(adalahTaut)
+    .map(key => ({ key, tautan: tautanAman(next.menus[key].link), hanya_admin: next.menus[key].adminOnly, updated_at: waktu }));
+
+  const blockRows = (Object.keys(next.blocks) as BlockKey[]).map((key, index) => ({    key,
     label: next.blocks[key].label,
     hint: next.blocks[key].hint,
     x: next.blocks[key].x,
@@ -722,15 +793,28 @@ export async function saveContent(next: SiteContent): Promise<void> {
     if (error) gagal.push(`${nama} — ${sebabGalat(error)}`);
   }
 
-  // Halaman yang dihapus di konsol harus ikut hilang dari database: upsert saja tidak
-  // pernah menghapus baris. Hanya kunci berawalan `hal:` yang disentuh di sini.
-  for (const [tabel, dipakai] of [
-    ['site_menus', Object.keys(next.menus)],
-    ['site_texts', Object.keys(next.texts)],
-  ] as [string, string[]][]) {
-    const { data, error } = await supabase.from(tabel).select('key').like('key', `${HAL_AWAL}%`);
-    if (error) continue;
-    const yatim = (data ?? []).map(r => String(r.key)).filter(k => !dipakai.includes(k));
+  // Alamat ditulis menyusul, bukan di dalam `tugas`: semua permintaan di daftar itu
+  // dibuat bersamaan, dan upsert `taut:` yang paralel dengan penyisipan barisnya bisa
+  // saling menimpa. Batch ini juga terpisah, meniru `koridor` dan `kontak`: bila
+  // migrasi 0009 belum dijalankan, hanya label "tautan" yang gagal dan seluruh tuas
+  // bagian tetap tersimpan.
+  if (tautanRows.length) {
+    const { error } = await supabase.from('site_menus').upsert(tautanRows, { onConflict: 'key' });
+    if (error) gagal.push(`tautan — ${sebabGalat(error)}`);
+  }
+
+  // Halaman atau tautan yang dihapus di konsol harus ikut hilang dari database: upsert
+  // saja tidak pernah menghapus baris. Hanya kunci buatan admin yang disentuh di sini.
+  for (const [tabel, dipakai, awalan] of [
+    ['site_menus', Object.keys(next.menus), [HAL_AWAL, TAUT_AWAL]],
+    ['site_texts', Object.keys(next.texts), [HAL_AWAL]],
+  ] as [string, string[], string[]][]) {
+    const ada: string[] = [];
+    for (const awal of awalan) {
+      const { data, error } = await supabase.from(tabel).select('key').like('key', `${awal}%`);
+      if (!error) ada.push(...(data ?? []).map(r => String(r.key)));
+    }
+    const yatim = ada.filter(k => !dipakai.includes(k));
     if (!yatim.length) continue;
     const { error: buang } = await supabase.from(tabel).delete().in('key', yatim);
     if (buang) gagal.push(`penghapusan yatim di ${tabel} — ${sebabGalat(buang)}`);

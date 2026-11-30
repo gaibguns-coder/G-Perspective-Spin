@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { ExternalLink, Link2, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Switch } from '@/components/ui/Switch';
+import { adalahTaut, tautanAman } from '@/lib/settings';
+import { Baris, Grup, Isian, Sakelar } from '../fields';
+import { useAdmin } from '../store';
+import { tukarKunci } from './konten';
+import './konten.css';
+
+/**
+ * Baris `taut:` pada site_menus: satu baris = satu menu pada bilah atas galeri yang
+ * membuka alamatnya. Panel ini memisahkannya dari daftar bagian halaman supaya
+ * administrator tidak mencari di dua tempat.
+ */
+export function PanelTautan() {
+  const { draft, menuBaru, tambahTautan, hapusTautan, setSemua } = useAdmin();
+  const daftar = Object.keys(draft.menus).filter(adalahTaut).map(key => ({ key, ...draft.menus[key] }));
+  const [nama, setNama] = useState('');
+  const [alamat, setAlamat] = useState('');
+  const [terbuka, setTerbuka] = useState<string | null>(null);
+  const [konfirmasi, setKonfirmasi] = useState<string | null>(null);
+
+  const sah = tautanAman(alamat);
+  const terpakai = daftar.filter(m => m.on && tautanAman(m.link));
+  const publik = terpakai.filter(m => !m.adminOnly).length;
+  const khususAdmin = terpakai.length - publik;
+
+  function buat(e: React.FormEvent) {
+    e.preventDefault();
+    setTerbuka(tambahTautan(nama, alamat));
+    setNama('');
+    setAlamat('');
+  }
+
+  return (
+    <div className="ad-isi">
+      <div className="ad-kepala">
+        <Link2 className="size-4 text-primary" />
+        <div>
+          <h2>Tautan bilah</h2>
+          <p>
+            Setiap baris ditulis di <code>site_menus</code> dengan kunci <code>taut:&lt;nama&gt;</code> dan muncul di
+            daftar bilah atas galeri. Alamat boleh <code>/relatif</code>, <code>#hash</code>, atau <code>https://penuh</code>.
+          </p>
+        </div>
+      </div>
+
+      <form className="ad-hal-buat" onSubmit={buat}>
+        <input
+          type="text"
+          maxLength={60}
+          value={nama}
+          placeholder="Nama menu, mis. Sistem Administrasi"
+          onChange={e => setNama(e.target.value)}
+          aria-label="Nama tautan baru"
+        />
+        <input
+          type="text"
+          inputMode="url"
+          maxLength={500}
+          value={alamat}
+          placeholder="https://..., /ceopusat/, atau #/hal/nama"
+          onChange={e => setAlamat(e.target.value)}
+          aria-label="Alamat tautan baru"
+        />
+        <Button size="sm" type="submit" disabled={!nama.trim() || !sah}>
+          <Plus className="size-3.5" />
+          Tambah tautan
+        </Button>
+      </form>
+
+      {alamat.trim() && !sah && (
+        <p className="ad-hal-wanti">
+          Alamat <code>{alamat.trim().slice(0, 60)}</code> belum diterima. Harus diawali <code>/</code> (satu garis
+          miring), <code>#</code>, atau <code>https://</code>, dan tanpa spasi atau tanda kutip.
+        </p>
+      )}
+
+      {!daftar.length ? (
+        <p className="ad-kosong">Belum ada baris tautan. Jalankan <code>supabase/migrations/0009_tautan_bilah.sql</code> untuk memasang daftar bawaan.</p>
+      ) : (
+        <Grup
+          judul={`Daftar tautan (${daftar.length})`}
+          petunjuk={`${publik} terlihat semua pengunjung, ${khususAdmin} hanya akun admin. Panah menyusun urutan menu di bilah atas.`}
+        >
+          {daftar.map((m, i) => {
+            const alamatSah = tautanAman(m.link);
+            return (
+              <details key={m.key} className="ad-teks" open={terbuka === m.key}>
+                <summary onClick={() => setTerbuka(m.key)}>
+                  <span className="ad-teks-nama">
+                    {m.label}
+                    {m.adminOnly && <ShieldCheck className="size-3.5" aria-label="Hanya admin" />}
+                  </span>
+                  <span className="ad-teks-isi">{alamatSah || m.link || '— tanpa alamat —'}</span>
+                  <span className="ad-hal-slug">{m.key}</span>
+                  <span className="ad-teks-tuas" onClick={e => e.preventDefault()}>
+                    <Switch checked={m.on} onChange={on => menuBaru(m.key, { on })} label={m.label} />
+                  </span>
+                </summary>
+                <div className="ad-teks-badan">
+                  <Isian label="Nama pada menu" petunjuk="Teks yang dibaca pengunjung di bilah atas." max={60} value={m.label} onChange={label => menuBaru(m.key, { label })} />
+                  <Isian
+                    label="Alamat tujuan"
+                    jenis="alamat"
+                    max={500}
+                    placeholder="https://situsanda.com"
+                    value={m.link}
+                    petunjuk={alamatSah ? 'Disimpan apa adanya, hanya https, /relatif, dan #hash yang diterima.' : 'Belum sah — menu ini tidak akan muncul sampai alamatnya betul.'}
+                    onChange={link => menuBaru(m.key, { link })}
+                  />
+                  <Isian label="Catatan" petunjuk="Baris hint pada tabel, hanya dibaca di konsol." max={160} value={m.hint} onChange={hint => menuBaru(m.key, { hint })} />
+                  <Baris label="Hanya untuk akun admin" petunjuk="Nyalakan untuk alamat yang tidak perlu diketahui pengunjung, misalnya konsol.">
+                    <Sakelar checked={m.adminOnly} onChange={adminOnly => menuBaru(m.key, { adminOnly })} label={`Sembunyikan ${m.label} dari pengunjung`} />
+                  </Baris>
+                  <Baris label="Uji dan urutan">
+                    <span className="ad-hal-alamat">
+                      {alamatSah && (
+                        <a href={m.link} target="_blank" rel="noopener noreferrer" title="Buka alamat ini">
+                          <ExternalLink className="size-3.5" />
+                          Buka
+                        </a>
+                      )}
+                      <span className="ad-hal-aksi">
+                        <button
+                          type="button"
+                          title="Tukar dengan tautan di atasnya"
+                          disabled={i === 0}
+                          onClick={() => setSemua({ ...draft, menus: tukarKunci(draft.menus, m.key, daftar[i - 1].key) })}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          title="Tukar dengan tautan di bawahnya"
+                          disabled={i === daftar.length - 1}
+                          onClick={() => setSemua({ ...draft, menus: tukarKunci(draft.menus, m.key, daftar[i + 1].key) })}
+                        >
+                          ↓
+                        </button>
+                        {konfirmasi === m.key ? (
+                          <>
+                            <button type="button" className="is-berbahaya" onClick={() => { hapusTautan(m.key); setKonfirmasi(null); setTerbuka(null); }}>
+                              Yakin, hapus
+                            </button>
+                            <button type="button" onClick={() => setKonfirmasi(null)}>Batal</button>
+                          </>
+                        ) : (
+                          <button type="button" className="is-berbahaya" title="Hapus baris tautan ini" onClick={() => setKonfirmasi(m.key)}>
+                            <Trash2 className="size-3.5" />
+                            Hapus
+                          </button>
+                        )}
+                      </span>
+                    </span>
+                  </Baris>
+                  {konfirmasi === m.key && (
+                    <p className="ad-hal-wanti">
+                      Baris <code>{m.key}</code> dibuang dari <code>site_menus</code> setelah tombol Simpan ditekan. Nama situsnya
+                      sendiri tidak ikut terhapus.
+                    </p>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </Grup>
+      )}
+
+      <p className="ad-catat">
+        Halaman buatan admin tetap punya menunya sendiri di panel <b>Halaman</b> (kunci <code>hal:</code>); daftar di sini
+        untuk alamat di luar halaman itu. Galeri hanya merender baris yang menyala dan beralamat sah.
+      </p>
+    </div>
+  );
+}
