@@ -67,7 +67,7 @@ export const PANEL: PanelDef[] = [
     label: 'Tautan luar',
     grup: 'Konten',
     ikon: Link2,
-    petunjuk: 'Alamat tiap menu — hanya dibaca di konsol, tidak di bilah galeri',
+    petunjuk: 'Tiga contoh layanan portofolio — hanya dibaca di konsol, tidak di bilah galeri',
     jenis: 'draf',
     render: () => <PanelTautan />,
   },

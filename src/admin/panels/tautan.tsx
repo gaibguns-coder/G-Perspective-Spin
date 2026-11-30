@@ -9,8 +9,9 @@ import { tukarKunci } from './konten';
 import './konten.css';
 
 /**
- * Baris `taut:` pada site_menus. Alamatnya tidak lagi dirender di bilah atas galeri —
- * daftar inilah satu-satunya tempat tautan itu dibaca, lengkap sebagai deskripsi tiap baris.
+ * Baris `taut:` pada site_menus: tiga contoh layanan yang pernah dikerjakan di luar galeri ini.
+ * Alamatnya tidak dirender di bilah atas galeri — daftar inilah satu-satunya tempat tautan itu
+ * dibaca, lengkap sebagai deskripsi tiap baris.
  */
 export function PanelTautan() {
   const { draft, menuBaru, tambahTautan, hapusTautan, setSemua } = useAdmin();
@@ -38,9 +39,11 @@ export function PanelTautan() {
         <div>
           <h2>Tautan luar</h2>
           <p>
-            Setiap baris ditulis di <code>site_menus</code> dengan kunci <code>taut:&lt;nama&gt;</code>. Alamatnya{' '}
-            <b>tidak ditampilkan di bilah atas galeri</b> — daftar ini tempatnya, dan tiap baris dibaca di sini sebagai
-            nama, alamat, dan catatan. Alamat boleh <code>/relatif</code>, <code>#hash</code>, atau <code>https://penuh</code>.
+            Setiap baris ditulis di <code>site_menus</code> dengan kunci <code>taut:&lt;nama&gt;</code>. Isinya situs yang
+            pernah kami kerjakan <b>di luar galeri ini</b> — dipakai sebagai data portofolio supaya orang tahu jenis layanan
+            yang tersedia, bukan bagian dari situs ini. Karena itu alamatnya <b>tidak ditampilkan di bilah atas galeri</b>:
+            daftar ini satu-satunya tempat ia dibaca, sebagai nama, alamat, dan catatan. Alamat boleh <code>/relatif</code>,{' '}
+            <code>#hash</code>, atau <code>https://penuh</code>.
           </p>
         </div>
       </div>
@@ -77,7 +80,7 @@ export function PanelTautan() {
       )}
 
       {!daftar.length ? (
-        <p className="ad-kosong">Belum ada baris tautan. Jalankan <code>supabase/migrations/0009_tautan_bilah.sql</code> untuk memasang daftar bawaan.</p>
+        <p className="ad-kosong">Belum ada baris tautan. Jalankan <code>supabase/migrations/0009_tautan_bilah.sql</code> lalu <code>0010_tautan_portofolio.sql</code> untuk memasang tiga contoh layanan.</p>
       ) : (
         <Grup
           judul={`Daftar tautan (${daftar.length})`}
@@ -171,8 +174,9 @@ export function PanelTautan() {
 
       <p className="ad-catat">
         Halaman buatan admin tetap punya menunya sendiri di panel <b>Halaman</b> (kunci <code>hal:</code>) — itulah satu-satunya
-        yang dirender di bilah atas galeri. Daftar di sini adalah alamat di luar situs ini: tidak muncul di halaman depan, jadi
-        salin alamatnya dari baris terkait atau buka lewat tombol <b>Buka</b>.
+        yang dirender di bilah atas galeri. Daftar di sini hanya bahan presentasi layanan: tidak muncul di halaman depan, jadi
+        salin alamatnya dari baris terkait atau buka lewat tombol <b>Buka</b>. Alamat konsol dan repositori sengaja tidak
+        didaftar lagi — konsol tetap terbuka lewat tombol setelan di galeri dan <code>/ceopusat/</code>.
       </p>
     </div>
   );

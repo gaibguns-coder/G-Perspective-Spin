@@ -463,7 +463,7 @@ describe('kontak yang disunting dari panel Metadata', () => {
 
 describe('tautan luar dari baris taut:', () => {
   it('hanya alamat bers bentuk sah yang diterima', () => {
-    expect(tautanAman('https://g-bisnis-adm-c6vh82w25x7.qoder.website')).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    expect(tautanAman('https://pamong-c6vh82w25x7.qoder.website')).toBe('https://pamong-c6vh82w25x7.qoder.website');
     expect(tautanAman('/ceopusat/')).toBe('/ceopusat/');
     expect(tautanAman('#/hal/tentang')).toBe('#/hal/tentang');
     expect(tautanAman('')).toBe('');
@@ -482,7 +482,7 @@ describe('tautan luar dari baris taut:', () => {
 
   it('gabung menerima baris taut:, menolak kunci asing, dan memulihkan kolom yang belum ada', () => {
     const hasil = gabung([], [
-      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 31, tautan: 'https://g-bisnis-adm-c6vh82w25x7.qoder.website', hanya_admin: false },
+      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 31, tautan: 'https://pamong-c6vh82w25x7.qoder.website', hanya_admin: false },
       { key: 'taut:konsol', label: 'Konsol Kelola', hint: '', enabled: true, position: 34, tautan: '/ceopusat/', hanya_admin: true },
       { key: 'bagian-lain', label: 'Asing', hint: '', enabled: true, position: 35, tautan: 'https://asing.co' },
     ]);
@@ -490,7 +490,7 @@ describe('tautan luar dari baris taut:', () => {
     expect(hasil.menus['taut:konsol']?.link).toBe('/ceopusat/');
     expect(hasil.menus['taut:konsol']?.adminOnly).toBe(true);
     // Tabel yang belum dimigrasi: kolom tidak ada, baris tetap terbaca tapi tanpa alamat.
-    expect(hasil.menus['taut:administrasi']?.link).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    expect(hasil.menus['taut:administrasi']?.link).toBe('https://pamong-c6vh82w25x7.qoder.website');
     const tanpaKolom = gabung([], [{ key: 'taut:toko', label: 'Toko', hint: '', enabled: true, position: 1 }]);
     expect(tanpaKolom.menus['taut:toko']?.link).toBe('');
     // Kunci yang bukan bawaan, bukan `hal:`, bukan `taut:` tetap ditolak.
@@ -499,7 +499,7 @@ describe('tautan luar dari baris taut:', () => {
 
   it('baris taut: tidak pernah masuk bilah galeri, tetapi tetap utuh di daftar konsol', () => {
     const hasil = gabung([], [
-      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 1, tautan: 'https://g-bisnis-adm-c6vh82w25x7.qoder.website', hanya_admin: false },
+      { key: 'taut:administrasi', label: 'Sistem Administrasi', hint: 'Nexora', enabled: true, position: 1, tautan: 'https://pamong-c6vh82w25x7.qoder.website', hanya_admin: false },
       { key: 'taut:konsol', label: 'Konsol Kelola', hint: '', enabled: true, position: 2, tautan: '/ceopusat/', hanya_admin: true },
       { key: 'taut:mati', label: 'Mati', hint: '', enabled: false, position: 3, tautan: 'https://mati.co', hanya_admin: false },
       { key: 'taut:kosong', label: 'Tanpa alamat', hint: '', enabled: true, position: 4, tautan: '', hanya_admin: false },
@@ -509,7 +509,7 @@ describe('tautan luar dari baris taut:', () => {
     expect(daftarHalaman(hasil).map(h => h.slug)).toEqual(['tentang']);
     // Daftar konsol menampilkan semua baris `taut:` apa adanya, mati maupun hidup.
     expect(Object.keys(hasil.menus).filter(adalahTaut)).toEqual(['taut:administrasi', 'taut:konsol', 'taut:mati', 'taut:kosong']);
-    expect(hasil.menus['taut:administrasi']?.link).toBe('https://g-bisnis-adm-c6vh82w25x7.qoder.website');
+    expect(hasil.menus['taut:administrasi']?.link).toBe('https://pamong-c6vh82w25x7.qoder.website');
     expect(hasil.menus['taut:administrasi']?.hint).toBe('Nexora');
     expect(hasil.menus['taut:konsol']?.adminOnly).toBe(true);
     expect(hasil.menus['taut:mati']?.on).toBe(false);
