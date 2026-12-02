@@ -2,7 +2,7 @@
    pemasangan aplikasi (ikon sendiri di HP/desktop) dan situs tetap terbuka tanpa jaringan.
    Hanya berkas dari alamat situs ini yang disimpan; gambar dan musik dari Supabase
    selalu diambil segar agar suntingan admin langsung terlihat. */
-const NAMA_CACHE = 'gspin-v17';
+const NAMA_CACHE = 'gspin-v18';
 const INTI = [
   '/',
   '/index.html',
@@ -20,11 +20,13 @@ const INTI = [
   '/karya/arunika-reservasi.png',
   '/karya/pamong-administrasi.png',
   '/karya/saung-profil-perusahaan.png',
-  /* Gambar detail yang diisi migrasi 0015; kalau tidak ikut di sini, layar penuh
-     gagal saat situs dibuka di luar jaringan. */
-  '/karya/arunika-reservasi-detail.png',
-  '/karya/pamong-administrasi-detail.png',
-  '/karya/deconstruction-store-detail.png',
+  '/karya/sasareng.png',
+  '/karya/kapas-lintang.png',
+  '/karya/paguron.png',
+  '/karya/balekota-properti.png',
+  /* Hanya gambar utama kartu yang diunduh di muka (±2,2 MB). Gambar detail yang
+     diisi migrasi 0016 diminta saat layar penuh dibuka, lalu diambil alih oleh
+     cache runtime pada fetch handler di bawah. */
   '/icons/icon-180.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

@@ -149,13 +149,21 @@ Tautan pada kartu hanya dipasang ke situs yang benar-benar menjawab HTTP 200. Ed
 Sebelum halaman ini dipakai promosi:
 
 - Nomor WhatsApp dan alamat email cukup diisi dari **konsol → Metadata → Kontak portofolio** (kolom `whatsapp` dan `email` pada `site_info`, dari `supabase/migrations/0008_kontak.sql`); `src/portofolio.ts` membaca keduanya lewat REST biasa lalu menimpa `href` tombolnya, jadi berkas ini tidak perlu disentuh lagi. Nomor boleh diketik apa adanya (`0812-3456-7890` atau `+62 812 3456 7890`) karena yang tersimpan adalah digit berkode negara. Selama kolom itu masih kosong, `portofolio.html` menampilkan `628xxxxxxxxxx` dan `email-anda@domainanda.com` — dan angka itulah yang dibaca mesin cari serta pratinjau tautan, jadi sebelum halaman ini dipakai promosi isilah kolomnya (atau tanam angka aslinya di HTML). `wa.me` dan `mailto:` yang fiktif membuat pesan calon klien hilang tanpa pemberitahuan.
-- Delapan dari empat belas bingkai galeri belum punya foto asli. Untuk sementara bingkai itu diisi gambar **dan** teks contoh yang dibangkitkan kode — `contohSlot()` untuk SVG bertuliskan CONTOH, `contohTeks()` untuk judul serta ceritanya (`src/lib/contoh.ts`) — supaya terowongan tidak bolong dan viewer tidak membaca "Gambar 08". Ini bukan baris basis data: unggah foto asli dari halaman admin, lalu gambar dan teks contoh hilang sendiri. Enam bingkai pertama sudah berisi karya nyata (`supabase/migrations/0012_karya_terbaik_di_kincin.sql`), dan
-lima di antaranya menaut ke situs aslinya lewat `link_url` (`0013_tautan_profil_perusahaan.sql` menambahkan tautan Saung Wangun
-setelah situsnya terbukti menjawab HTTP 200 tanpa login); bingkai pertama sengaja tanpa tautan karena ia memang situs ini sendiri. Tiga kartu (posisi 2, 4, 5) juga membawa satu gambar detail lewat `detail_urls` (`0015_bidikan_detail_karya.sql`) yang hanya tampil sebagai thumbnail di bawah gambar besar pada layar penuh — judul dan deskripsi tetap satu per kartu.
+- Sepuluh bingkai pertama sudah berisi karya nyata (`0012_karya_terbaik_di_kincin.sql` mengisi posisi 4-6, `0016_karya_lengkap.sql` mengisi posisi 7-10 dan menghapus bingkai kosong sisanya), jadi `contohSlot()` / `contohTeks()` tidak pernah muncul lagi di situs tayang — keduanya tetap ada sebagai cadangan bila basis data belum terisi. Sembilan dari sepuluh kartu menaut ke situs aslinya lewat `link_url`; kartu pertama sengaja tanpa tautan karena ia memang situs ini sendiri. Setiap kartu membawa gambar halaman lain lewat `detail_urls` (`0015_bidikan_detail_karya.sql` lalu `0016_karya_lengkap.sql`), satu sampai lima per kartu, yang tampil sebagai strip thumbnail di bawah gambar besar pada layar penuh — judul dan deskripsi tetap satu per kartu. Di kartu, jumlah gambar ditandai sudut foto bertumpuk plus angka kecil saat kursor masuk, supaya pengunjung tahu ada halaman lain sebelum membukanya.
 - Gambar kartu dibuat ulang dari tangkapan layar 1280×800 dengan perkakas sendiri:
-  `node tools/gambar.cjs kecil sumber.png public/karya/nama.png 800 6` lalu
+  `node tools/gambar.cjs kecil sumber.png public/karya/nama.png 800 7` lalu
   `node tools/gambar.cjs kartu public/og-portofolio.png 6 public/karya/arunika-reservasi.png public/karya/deconstruction-store.png public/karya/pamong-administrasi.png public/karya/harvest-days.png`
   Tiga sumber ditata dua kartu di atas dan satu kartu melebar di bawah; empat sumber memakai kisi 2×2.
+  Kedalaman warna diisi `7`, bukan `6`: `tulisPng()` di `tools/png.cjs` memilih filter per baris dari byte yang sudah
+  terfilter, jadi pada bit 6 ada satu baris piksel per berkas yang rusak menjadi garis-garis warna.
+- Sejak `0016_karya_lengkap.sql` seluruh `/karya` dibuat dengan satu perkakas lain, `tools/mockup.cjs`, supaya kincin
+  terlihat seperti deretan layar sungguhan dan bukan potongan halaman web yang ditempel:
+  `node tools/mockup.cjs sumber.png public/karya/nama.png 7 800`. Perintah itu menaruh bidikan di dalam bodi perangkat
+  bersudut membulat, bilah alamat, dan kaca layar, lalu menambahkan cahaya studio di latar, lantai berkilau, dua puluh
+  enam lapis bayangan, tepi logam yang lebih terang di atas-kiri dan lebih gelap di bawah-kanan, satu sapuan kilau
+  diagonal, dan vignette — semuanya dihitung dari piksel, tanpa dependensi luar. Kacauannya sengaja dijaga lembut
+  (`jarak / 0.13`, kilau dipangkat dua kali 17) karena banyak bidikan bertema terang; pada nilai yang lebih kuat halaman
+  putih tampak seperti tertutup kabut.
 - Bidikannya diambil Chrome tanpa antarmuka, satu perintah per situs:
   `"…/chrome.exe" --headless=new --disable-gpu --hide-scrollbars --window-size=1280,800 --virtual-time-budget=18000 --screenshot=… "https://arunika-reservasi-c6vh82w25x7.qoder.website/"`.
   Angka `virtual-time-budget` menentukan hasilnya: di bawah 8 detik Saung Wangun masih kosong karena teks hero baru muncul

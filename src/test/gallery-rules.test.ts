@@ -41,7 +41,7 @@ import {
   type MenuKey,
   type TextKey,
 } from '@/lib/settings';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -640,17 +640,55 @@ describe('gambar detail pada layar penuh', () => {
     }
   });
 
-  it('berkas detail yang disebut migrasi ada di bundel dan ikut diarsipkan luring', () => {
+  it('gambar utama yang disebut migrasi dikarsip di muka, gambar detail cukup ada di bundel', () => {
     const folder = join(AKAR, 'supabase/migrations');
     const sw = readFileSync(join(AKAR, 'public/sw.js'), 'utf8');
-    const alamat = readdirSync(folder)
+    const sql = readdirSync(folder)
       .filter(nama => nama.endsWith('.sql'))
-      .flatMap(nama => [...readFileSync(join(folder, nama), 'utf8').matchAll(/'(\/karya\/[^']+)'/g)].map(m => m[1]));
+      .map(nama => readFileSync(join(folder, nama), 'utf8'))
+      .join('\n');
+    // Gambar detail hanya diminta saat pengunjung membuka layar penuh, jadi ia dilayani
+    // saat berjalan dan diambil alih oleh cache runtime sw.js — tidak perlu diunduh di muka.
+    const detail = new Set(
+      [...sql.matchAll(/detail_urls\s*=\s*'\{([^}]*)\}'/g)].flatMap(m => m[1].split(',').filter(Boolean)),
+    );
+    const alamat = [...sql.matchAll(/'(\/karya\/[^']+)'/g)].map(m => m[1]);
     expect(alamat.length).toBeGreaterThan(0);
     for (const a of new Set(alamat)) {
       expect(existsSync(join(AKAR, 'public', a)), a).toBe(true);
+      if (detail.has(a)) continue;
       expect(sw.includes(`'${a}'`), `${a} belum ada di INTI public/sw.js`).toBe(true);
     }
+    // INTI diunduh saat instalasi service worker, jadi bobotnya harus tetap masuk akal
+    // untuk jaringan ponsel: hanya gambar utama kartu yang boleh dibayar di muka.
+    const inti = [...sw.matchAll(/'(\/karya\/[^']+)'/g)].map(m => m[1]);
+    expect(inti.length).toBeGreaterThan(0);
+    let bobot = 0;
+    for (const a of inti) {
+      const berkas = join(AKAR, 'public', a);
+      expect(existsSync(berkas), a).toBe(true);
+      bobot += statSync(berkas).size;
+    }
+    expect(bobot).toBeLessThan(3 * 1024 * 1024);
+  });
+
+  it('sepuluh kartu terakhir di kincin punya lebih dari satu gambar', () => {
+    const sql = readFileSync(join(AKAR, 'supabase/migrations/0016_karya_lengkap.sql'), 'utf8');
+    const blok = [...sql.matchAll(/update public\.gallery_items set([\s\S]*?)where position = (\d+);/g)];
+    expect(blok.length).toBe(10);
+    const posisi = new Set<number>();
+    for (const [, badan, p] of blok) {
+      posisi.add(Number(p));
+      const array = badan.match(/detail_urls = '\{([^}]*)\}'/);
+      expect(array, `posisi ${p} tidak menambah gambar detail`).not.toBeNull();
+      const isi = array![1].split(',').filter(Boolean);
+      expect(isi.length, `posisi ${p}`).toBeGreaterThan(0);
+      expect(isi.length).toBeLessThanOrEqual(MAX_DETAIL);
+      /* gambar utama + minimal satu detail = layar penuh menampilkan lebih dari satu gambar */
+      expect(daftarGambar({ image_url: '/a.png', detail_urls: isi }).length).toBeGreaterThan(1);
+    }
+    expect([...posisi].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(sql).toMatch(/delete from public\.gallery_items where position > 10;/);
   });
 
   it('pagar basis data memakai batas enam yang sama dengan kode', () => {

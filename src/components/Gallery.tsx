@@ -6,6 +6,7 @@ import {
   Expand,
   ExternalLink,
   ImageIcon,
+  Images,
   Move3d,
   Pause,
   Play,
@@ -422,16 +423,20 @@ export function Gallery() {
         )}
         <div className="carousel-orbit" data-sumbu={tegak ? 'vertical' : 'horizontal'} style={gayaPanggung}>
           <div ref={ring} className="carousel-ring">
-            {items.map((item, index) => (
+            {items.map((item, index) => {
+              /* Jumlah gambar ditonjolkan di kartu supaya pengunjung tahu layar penuh
+                 punya halaman lain sebelum dibuka; kartu contoh tetap bersih. */
+              const gambarKartu = daftarGambar(item).length;
+              return (
               <div
-                className="carousel-position"
+                className={`carousel-position${gambarKartu > 1 ? ' is-ganda' : ''}`}
                 key={item.id}
                 style={{ transform: `${sumbu}(${(index * 360) / Math.max(count, 1)}deg) translateZ(${radius}px)` }}
               >
                 <Button
                   variant="ghost"
-                  className={`gallery-tile${item.image_url ? '' : ' is-contoh'}`}
-                  aria-label={`Lihat ${judulKartu(item)}`}
+                  className={`gallery-tile${item.image_url ? '' : ' is-contoh'}${gambarKartu > 1 ? ' is-ganda' : ''}`}
+                  aria-label={`Lihat ${judulKartu(item)}${gambarKartu > 1 ? ` — ${gambarKartu} gambar` : ''}`}
                   style={{ '--i': index } as CSSProperties}
                   onMouseEnter={() => setHovering(true)}
                   onMouseLeave={() => setHovering(false)}
@@ -453,10 +458,17 @@ export function Gallery() {
                   {/* Kartu sengaja tanpa teks: judul dan deskripsi baru dibaca setelah kartu
                       diklik, supaya panggung tetap berisi gambar seperti album cetak. */}
                   <span className="tile-number">{String(index + 1).padStart(2, '0')}</span>
+                  {gambarKartu > 1 && (
+                    <span className="tile-jumlah" aria-hidden="true">
+                      <Images />
+                      {gambarKartu}
+                    </span>
+                  )}
                   <Expand className="tile-corner" />
                 </Button>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
