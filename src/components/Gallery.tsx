@@ -39,16 +39,12 @@ import {
   type SiteContent,
   type TextKey,
 } from '@/lib/settings';
-import { checkAdminAccess, demoSlots, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
+import { checkAdminAccess, daftarGambar, demoSlots, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '@/lib/supabase';
 import { PERSPECTIVE_DASAR, advanceRotation, easeFaktor, radiusRing, tileOpacity } from '@/lib/motion';
 
 const awal = bacaPreferensi();
-// Sistem operasi meminta gerak minimal: putaran tidak dimulai sendiri, dan aturan
-// transisi di styles.css dimatikan. Disimpan di modul agar muat data dari basis
-// data tidak menimpa pilihan ini.
-const KURANGI_GERAK = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Gallery() {
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -58,9 +54,13 @@ export function Gallery() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [direction, setDirection] = useState<'left' | 'right'>(awal.direction ?? 'left');
   const [speed, setSpeed] = useState(awal.speed ?? 1);
-  const [playing, setPlaying] = useState(awal.autoplay ?? !KURANGI_GERAK);
+  /* Bawaan kincin berputar sendiri sejak 2 Desember 2026; tombol Jeda menyimpan pilihan itu
+     per perangkat, jadi `prefers-reduced-motion` tidak lagi memutus keputusannya. */
+  const [playing, setPlaying] = useState(awal.autoplay ?? true);
   const [hovering, setHovering] = useState(false);
   const [selected, setSelected] = useState<GalleryItem | null>(null);
+  /** 0 = gambar utama, 1.. = kolom detail_urls; selalu direset saat kartu lain dibuka. */
+  const [detailAktif, setDetailAktif] = useState(0);
   const [adminAllowed, setAdminAllowed] = useState(false);
   const [contentKey, setContentKey] = useState(0);
   const [content, setContent] = useState<SiteContent>(() => kontenBawaan());
@@ -131,7 +131,7 @@ export function Gallery() {
         if (!pref.colorTheme) setColorTheme(next.appearance.colorTheme);
         if (!pref.direction) setDirection(next.motion.direction);
         if (pref.speed === undefined) setSpeed(next.motion.speed);
-        if (pref.autoplay === undefined && !KURANGI_GERAK) setPlaying(next.motion.autoplay);
+        if (pref.autoplay === undefined) setPlaying(next.motion.autoplay);
         if (!pref.theme && next.appearance.theme === 'light' && colorThemes[next.appearance.colorTheme]?.gelapSaja) {
           setColorTheme('cyan');
         }
@@ -229,6 +229,20 @@ export function Gallery() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  /* Panah kiri/kanan hanya hidup di layar penuh: kincin tidak pernah punya navigasi keyboard,
+     jadi tidak ada tombol yang dirampas dari panggung. */
+  useEffect(() => {
+    const jumlah = selected ? daftarGambar(selected).length : 0;
+    if (jumlah < 2) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      setDetailAktif(i => (i + (e.key === 'ArrowRight' ? 1 : -1) + jumlah) % jumlah);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
+
   useEffect(() => {
     document.body.style.overflow = tertutup ? 'hidden' : '';
     return () => {
@@ -260,6 +274,11 @@ export function Gallery() {
   const ceritaTerpilih = selected ? ceritaKartu(selected) : '';
   /* Alamat judul dibaca lewat tautanJudul(): bingkai contoh tidak pernah menautkan namanya. */
   const tautanTerpilih = selected ? tautanJudul(selected) : '';
+  /* Gambar yang bisa dilihat saat kartu dibuka: utama lalu detailnya; kosong = bingkai contoh. */
+  const gambarTerpilih = selected ? daftarGambar(selected) : [];
+  const aktifGambar = gambarTerpilih.length ? Math.min(detailAktif, gambarTerpilih.length - 1) : 0;
+  const geserGambar = (langkah: number) =>
+    setDetailAktif(i => (i + langkah + gambarTerpilih.length) % Math.max(gambarTerpilih.length, 1));
 
   /** Menu bilah atas: hanya halaman yang menyala, urutannya mengikuti posisi baris.
       Baris `taut:` sengaja tidak dirender di sini — alamatnya hanya dikelola di konsol. */
@@ -418,7 +437,10 @@ export function Gallery() {
                   onMouseLeave={() => setHovering(false)}
                   onFocus={() => setHovering(true)}
                   onBlur={() => setHovering(false)}
-                  onClick={() => setSelected(item)}
+                  onClick={() => {
+                    setSelected(item);
+                    setDetailAktif(0);
+                  }}
                 >
                   {item.image_url ? (
                     <img src={item.image_url} alt={item.title} />
@@ -558,8 +580,12 @@ export function Gallery() {
             </Button>
           </div>
           <div className="viewer-image">
-            {selected.image_url ? (
-              <img src={selected.image_url} alt={selected.title} />
+            {gambarTerpilih.length ? (
+              <img
+                key={gambarTerpilih[aktifGambar]}
+                src={gambarTerpilih[aktifGambar]}
+                alt={aktifGambar === 0 ? selected.title : `${selected.title} — detail ${aktifGambar}`}
+              />
             ) : (
               <div className="viewer-contoh">
                 <img src={contohSlot(nomorContoh(selected))} alt="" aria-hidden="true" />
@@ -569,6 +595,35 @@ export function Gallery() {
               </div>
             )}
           </div>
+
+          {/* Strip detail hanya muncul bila barisnya punya gambar kedua dan seterusnya. */}
+          {gambarTerpilih.length > 1 && (
+            <div className="viewer-strip">
+              <div className="viewer-thumbs" role="group" aria-label={`Pilih gambar ${judulKartu(selected)}`}>
+                {gambarTerpilih.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    className="viewer-thumb"
+                    aria-current={i === aktifGambar ? 'true' : undefined}
+                    aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
+                    onClick={() => setDetailAktif(i)}
+                  >
+                    <img src={src} alt="" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <span className="viewer-nomor">
+                <Button variant="ghost" size="icon" aria-label="Gambar sebelumnya" onClick={() => geserGambar(-1)}>
+                  <ArrowLeft />
+                </Button>
+                <em>{aktifGambar + 1} / {gambarTerpilih.length}</em>
+                <Button variant="ghost" size="icon" aria-label="Gambar berikutnya" onClick={() => geserGambar(1)}>
+                  <ArrowRight />
+                </Button>
+              </span>
+            </div>
+          )}
           <div className="viewer-details">
             {tautanTerpilih ? (
               <h2>

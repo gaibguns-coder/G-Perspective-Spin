@@ -300,8 +300,65 @@ a {
 
 /* ── karya ──────────────────────────────────────────────────────────────── */
 .lp-karya {
-  display: grid;
-  gap: 28px;
+  display: block;
+}
+
+/* Pita judul yang menempel di bawah bilah (scroll pinning). Bagian ini paling
+   panjang di halaman — enam kartu ± 5.000px — jadi judulnya ditahan, bukan
+   dibiarkan lewat. Murni CSS: `position: sticky` tidak beranimasi, sehingga ia
+   tetap bekerja dan tetap kalem pada prefers-reduced-motion.
+   `top` 4px lebih kecil dari tinggi .lp-topi (91px terukur) supaya tidak pernah
+   ada celah tempat kartu menyelinap di antara bilah dan pita. */
+.lp-karya-kepala {
+  position: sticky;
+  top: 87px;
+  z-index: 12;
+  padding: 12px 0 14px;
+  background: var(--latar);
+}
+/* Rok di atas pita: kalau tinggi bilah berubah pada lebar tertentu, sisa celahnya
+   tetap tertutup latar, bukan isi halaman. */
+.lp-karya-kepala::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 44px;
+  background: var(--latar);
+}
+/* Garis bawah pita mengikuti bahasa logam galeri: inti terang, menetes ke bawah. */
+.lp-karya-kepala::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 20px;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 100% at 50% 0%, color-mix(in oklab, var(--utama) 26%, transparent), transparent 76%),
+    linear-gradient(90deg, transparent, color-mix(in oklab, var(--utama) 60%, transparent) 12%, var(--utama) 50%, color-mix(in oklab, var(--utama) 60%, transparent) 88%, transparent) 0 0 / 100% 1.5px no-repeat;
+}
+/* Catatan tentang gambar dipindah ke luar pita: pita harus tetap ramping supaya
+   tidak memakan layar saat menempel. */
+.lp-karya-catat {
+  margin: 0 0 26px;
+}
+
+/* Semua jangkar di halaman ini punya bilah + pita di atasnya. */
+/* Semua jangkar di halaman ini punya bilah + pita di atasnya. */
+#karya,
+#kemampuan,
+#cara,
+#tanya,
+#kontak {
+  scroll-margin-top: 112px;
+}
+/* Lompat langsung ke daftar kartu harus mendarat di bawah pita yang menempel,
+   bukan di belakangnya (87px + tinggi pita ± 118px + ruang). */
+#daftar-karya {
+  scroll-margin-top: 226px;
 }
 
 .lp-karya h2 {

@@ -199,14 +199,19 @@ h1 {
   width: min(720px, 88%);
   border: 1px dashed color-mix(in oklab, var(--primary) 32%, var(--border));
   background: var(--secondary);
-  background-image: var(--nyala-tiris-kanan), var(--nyala-tegak);
+  background-image: var(--nyala-tiris-kanan), var(--nyala-kilau-tegak), var(--nyala-tegak), var(--nyala-bayang-tegak);
   background-repeat: no-repeat;
   background-size:
     20px 100%,
-    3px 100%;
+    3px 100%,
+    3px 100%,
+    1px 100%;
   background-position:
     0 0,
-    0 0;
+    0 0,
+    0 0,
+    3px 0;
+  animation: kilau-tegak 8s ease-in-out infinite 0.4s;
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.6;
@@ -259,13 +264,19 @@ h1 {
   justify-content: center;
   align-items: center;
   border: 1.5px solid var(--primary);
+  /* Bingkai kotak dibaca sebagai pelat: tepi atas kena lampu, tepi bawah melebur. */
+  border-top-color: var(--logam-tile-atas);
+  border-left-color: var(--logam-tile-kiri);
+  border-right-color: var(--logam-tile-kanan);
+  border-bottom-color: var(--logam-tile-bawah);
   border-radius: 0;
   background: var(--card);
   color: var(--muted-foreground);
   box-shadow:
     0 0 15px var(--card-glow),
     0 0 30px color-mix(in oklch, var(--primary) 25%, transparent),
-    var(--shadow);
+    var(--shadow),
+    var(--logam-chamfer);
   transition:
     transform var(--lama-sorot, 1400ms) cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow var(--lama-sorot, 1400ms) ease,
@@ -279,10 +290,15 @@ h1 {
 .gallery-tile:focus-visible {
   transform: scale(1.25) translateZ(35px);
   border-color: var(--primary);
+  border-top-color: color-mix(in oklab, white 62%, var(--primary));
+  border-left-color: color-mix(in oklab, white 38%, var(--primary));
+  border-right-color: color-mix(in oklab, black 18%, var(--primary));
+  border-bottom-color: color-mix(in oklab, black 32%, var(--primary));
   box-shadow:
     0 0 25px var(--card-glow),
     0 0 50px var(--card-glow),
-    var(--shadow);
+    var(--shadow),
+    var(--logam-chamfer);
   z-index: 10;
 }
 .gallery-tile > svg {
@@ -512,6 +528,69 @@ a.settings-button:hover {
   white-space: nowrap;
   backdrop-filter: blur(4px);
 }
+/* Strip gambar detail (kolom gallery_items.detail_urls): hanya dirender bila
+   barisnya punya gambar kedua dan seterusnya, jadi kartu tunggal tidak berubah. */
+.viewer-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.viewer-thumbs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 3px 2px;
+  scrollbar-width: thin;
+}
+.viewer-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 104px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+  background: color-mix(in oklab, var(--muted) 45%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 75%, transparent);
+  opacity: 0.5;
+  transition:
+    opacity 0.4s ease,
+    box-shadow 0.4s ease;
+}
+.viewer-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.viewer-thumb:hover,
+.viewer-thumb:focus-visible {
+  opacity: 0.82;
+  outline: none;
+}
+.viewer-thumb[aria-current='true'] {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 78%, transparent),
+    0 0 20px -8px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+.viewer-nomor {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.viewer-nomor em {
+  font-style: normal;
+  padding: 0 6px;
+}
 .viewer-details {
   /* Pemisah digambar sebagai latar: elemen ini punya max-height + overflow, jadi
      pseudo-elemen yang menempel di tepi akan terpotong oleh bidang gulungnya. */
@@ -519,16 +598,21 @@ a.settings-button:hover {
   padding-top: 20px;
   max-height: 25svh;
   overflow: auto;
-  background-image: var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 22px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 0,
     50% 0,
-    50% 0;
+    50% 0,
+    50% 0,
+    50% 1.5px;
+  animation: kilau-mendatar 11s ease-in-out infinite;
 }
 .viewer-details h2 {
   font-family: var(--font-display);
@@ -633,6 +717,11 @@ a.settings-button:hover {
   .viewer {
     padding: 20px;
   }
+  /* Layar sempit: thumbnail dikecil supaya minimal tiga detail terlihat sekaligus. */
+  .viewer-thumb {
+    width: 78px;
+    height: 50px;
+  }
   .scene-bottom {
     font-size: 9px;
   }
@@ -668,11 +757,19 @@ a.settings-button:hover {
   display: flex;
   flex-direction: column;
   background: var(--background);
-  background-image: var(--nyala-tiris-kanan), var(--nyala-tegak);
+  background-image: var(--nyala-tiris-kanan), var(--nyala-kilau-tegak), var(--nyala-tegak), var(--nyala-bayang-tegak);
   background-repeat: no-repeat;
   background-size:
     26px 100%,
-    1.5px 100%;
+    1.5px 100%,
+    1.5px 100%,
+    1px 100%;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    1.5px 0;
+  animation: kilau-tegak 14s ease-in-out infinite 1.8s;
   box-shadow: var(--shadow);
   transform: translateX(100%);
   transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0.28s;
@@ -688,16 +785,21 @@ a.settings-button:hover {
   justify-content: space-between;
   padding: 18px 20px;
   border-bottom: 0;
-  background-image: var(--nyala-tiris-bawah), var(--nyala-sorot-bawah), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-bawah), var(--nyala-sorot-bawah), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 20px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 100%,
     50% 100%,
-    50% 100%;
+    50% 100%,
+    50% 100%,
+    50% calc(100% - 2.5px);
+  animation: kilau-mendatar 12s ease-in-out infinite 2.2s;
 }
 .panel-heading h2 {
   font-family: var(--font-display);
@@ -926,16 +1028,21 @@ a.settings-button:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  background-image: var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 20px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 0,
     50% 0,
-    50% 0;
+    50% 0,
+    50% 0,
+    50% 1.5px;
+  animation: kilau-mendatar 13s ease-in-out infinite 1.4s;
 }
 .hal-isi p {
   margin: 0;
@@ -1000,16 +1107,21 @@ a.settings-button:hover {
   border-top: 0;
   font-size: 11px;
   color: var(--muted-foreground);
-  background-image: var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 20px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 0,
     50% 0,
-    50% 0;
+    50% 0,
+    50% 0,
+    50% 1.5px;
+  animation: kilau-mendatar 9s ease-in-out infinite 0.6s;
 }
 
 /* ── Tuas (toggle bar) ──────────────────────────────────────────────────── */
@@ -1133,6 +1245,95 @@ a.settings-button:hover {
   --nyala-tiris-kanan: linear-gradient(to right, var(--nyala-halo), transparent 72%);
 }
 
+/* ── Kilau logam ────────────────────────────────────────────────────────────
+   Setiap garis dan bordir ditambah dua lapis supaya terbaca sebagai besi yang
+   disorot lampu: pita specular sempit yang melintas di sepanjang garis, dan
+   bayang gelap 1px tepat di seberang inti terang sehingga tepinya terasa
+   bertingkat. Pitanya digerakkan lewat --kilau-x / --kilau-y yang didaftarkan
+   sebagai @property — gradiennya ikut bergerak tanpa menimpa background-position,
+   jadi arus garis yang sudah ada tidak perlu dihitung ulang. */
+@property --kilau-x {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -25%;
+}
+@property --kilau-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -25%;
+}
+:root {
+  --logam-terang: color-mix(in oklab, var(--primary) 18%, white);
+  --logam-bayang: color-mix(in srgb, black 42%, transparent);
+  --nyala-kilau: linear-gradient(
+    90deg,
+    transparent calc(var(--kilau-x) - 14%),
+    color-mix(in oklab, var(--logam-terang) 34%, transparent) calc(var(--kilau-x) - 5%),
+    var(--logam-terang) var(--kilau-x),
+    color-mix(in oklab, var(--logam-terang) 34%, transparent) calc(var(--kilau-x) + 5%),
+    transparent calc(var(--kilau-x) + 14%)
+  );
+  --nyala-kilau-tegak: linear-gradient(
+    180deg,
+    transparent calc(var(--kilau-y) - 14%),
+    color-mix(in oklab, var(--logam-terang) 34%, transparent) calc(var(--kilau-y) - 5%),
+    var(--logam-terang) var(--kilau-y),
+    color-mix(in oklab, var(--logam-terang) 34%, transparent) calc(var(--kilau-y) + 5%),
+    transparent calc(var(--kilau-y) + 14%)
+  );
+  /* Bayang dipudar di kedua ujung supaya garisnya tidak terasa ditempel lurus. */
+  --nyala-bayang: linear-gradient(
+    90deg,
+    transparent,
+    var(--logam-bayang) 16%,
+    var(--logam-bayang) 84%,
+    transparent
+  );
+  --nyala-bayang-tegak: linear-gradient(
+    180deg,
+    transparent,
+    var(--logam-bayang) 16%,
+    var(--logam-bayang) 84%,
+    transparent
+  );
+}
+/* Tema terang: garis sudah kontras di atas putih, bayang-pekatnya cuma bikin kotor. */
+:root:not(.dark) {
+  --logam-bayang: color-mix(in srgb, black 18%, transparent);
+}
+/* Sisi bordir: lampu dianggap datang dari kiri atas, jadi tepi atas/kiri lebih
+   terang dan tepi bawah/kanan tenggelam — kotak terasa bertingkat, bukan datar. */
+:root {
+  --logam-tile-atas: color-mix(in oklab, white 46%, var(--primary));
+  --logam-tile-kiri: color-mix(in oklab, white 24%, var(--primary));
+  --logam-tile-kanan: color-mix(in oklab, black 26%, var(--primary));
+  --logam-tile-bawah: color-mix(in oklab, black 42%, var(--primary));
+  --logam-net-atas: color-mix(in oklab, var(--logam-terang) 30%, var(--border));
+  --logam-net-kiri: color-mix(in oklab, var(--logam-terang) 15%, var(--border));
+  --logam-net-kanan: color-mix(in srgb, var(--border) 80%, black);
+  --logam-net-bawah: color-mix(in srgb, var(--border) 62%, black);
+  /* Chamfer dalam: satu piksel terang di tepi atas, gelap di bawah. */
+  --logam-chamfer:
+    inset 0 1.5px 0 color-mix(in srgb, var(--logam-terang) 55%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, black 45%, transparent);
+}
+@keyframes kilau-mendatar {
+  from {
+    --kilau-x: -25%;
+  }
+  to {
+    --kilau-x: 125%;
+  }
+}
+@keyframes kilau-tegak {
+  from {
+    --kilau-y: -25%;
+  }
+  to {
+    --kilau-y: 125%;
+  }
+}
+
 .gallery-app {
   position: relative;
   isolation: isolate;
@@ -1219,16 +1420,21 @@ a.settings-button:hover {
   right: 0;
   bottom: -1px;
   height: 22px;
-  background-image: var(--nyala-tiris-bawah), var(--nyala-sorot-bawah), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-bawah), var(--nyala-sorot-bawah), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 22px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 0,
     50% 0,
-    50% 0;
+    50% 0,
+    50% 0,
+    50% 1.5px;
+  animation: kilau-mendatar 10s ease-in-out infinite;
 }
 .header-caption {
   display: inline-flex;
@@ -1410,16 +1616,21 @@ a.settings-button:hover {
   left: 0;
   right: 0;
   height: 22px;
-  background-image: var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar);
+  background-image: var(--nyala-kilau), var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
+    100% 1.5px,
     100% 22px,
     100% 5px,
-    100% 1.5px;
+    100% 1.5px,
+    100% 1px;
   background-position:
     50% 100%,
     50% 100%,
-    50% 100%;
+    50% 100%,
+    50% 100%,
+    50% calc(100% - 2.5px);
+  animation: kilau-mendatar 10s ease-in-out infinite 0.9s;
 }
 .footer-merek {
   display: flex;
@@ -1434,9 +1645,17 @@ a.settings-button:hover {
   font-size: 9px;
   letter-spacing: 1.4px;
   text-transform: uppercase;
-  background-image: var(--nyala-tegak);
+  background-image: var(--nyala-kilau-tegak), var(--nyala-tegak), var(--nyala-bayang-tegak);
   background-repeat: no-repeat;
-  background-size: 1.5px 100%;
+  background-size:
+    1.5px 100%,
+    1.5px 100%,
+    1px 100%;
+  background-position:
+    0 0,
+    0 0,
+    1.5px 0;
+  animation: kilau-tegak 7s ease-in-out infinite;
 }
 .footer-titik {
   width: 3px;
@@ -1517,10 +1736,51 @@ a.settings-button:hover {
   }
 }
 
+/* ── Bordir logam pada kontrol ──────────────────────────────────────────────
+   Kerangka 1px di halaman publik ikut bahasa visual yang sama: sisi atas dan
+   kiri tertangkap lampu, sisi bawah dan kanan menjadi bayangnya. Aturannya
+   ditaruh di akhir berkas supaya menang atas shorthand `border` tiap kontrol;
+   status `:hover` dan `:focus-visible` tetap menang karena bobotnya lebih tinggi. */
+.theme-control,
+.direction-buttons,
+.segmented,
+.header-portfolio,
+.hal-balik,
+.panel-steps,
+.toggle-bar,
+.scene-kosong-tautan,
+.playback {
+  border-top-color: var(--logam-net-atas);
+  border-left-color: var(--logam-net-kiri);
+  border-right-color: var(--logam-net-kanan);
+  border-bottom-color: var(--logam-net-bawah);
+}
+/* Pil dan tombol di bilah HUD ikut dibaca logam lewat chamfer tipis. Bobotnya
+   sengaja nol (`:where`) supaya `shadow-*` dan cincin fokus Tailwind tidak kalah. */
+:where(.gallery-header, .playback, .viewer-header, .panel-heading) :is(button, a) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--logam-terang) 30%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 35%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .header-kedip.is-jalan,
   .footer-kedip,
   .judul-titik,
+  /* Pita specular ditiupkan lewat @property, jadi `transition: none` di atas tidak
+     memengaruhinya — animasinya harus dimatikan sendiri. Garisnya tetap ada, hanya
+     tidak berjalan. */
+  .notice,
+  .side-panel,
+  .viewer-details,
+  .panel-heading,
+  .panel-foot,
+  .hal-isi,
+  .gallery-header::after,
+  .gallery-footer::before,
+  .footer-tag {
+    animation: none;
+  }
   .gallery-tile::before {
     animation: none;
   }

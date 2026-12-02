@@ -15,6 +15,8 @@ export interface GalleryItem {
   image_ref: string | null;
   /** Alamat situs yang dibuka saat judul kartu diklik (kolom link_url). */
   link_url: string | null;
+  /** Alamat gambar tambahan (kolom detail_urls) — tampil sebagai thumbnail di layar penuh. */
+  detail_urls: string[];
 }
 
 export interface SongItem {
@@ -53,6 +55,9 @@ export const ALLOWED_AUDIO_TYPES = [
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 export const MAX_SONG_SIZE = 25 * 1024 * 1024;
 
+/** Batas yang sama dengan CHECK gallery_items_detail_urls_check di `0014_detail_galeri.sql`. */
+export const MAX_DETAIL = 6;
+
 function publicUrl(bucket: string, path: string) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
@@ -72,6 +77,8 @@ export async function listGallery(): Promise<GalleryItem[]> {
     image_ref: item.image_url ?? null,
     image_url: item.image_url || (item.image_path ? publicUrl(IMAGE_BUCKET, item.image_path) : null),
     link_url: item.link_url ?? null,
+    /* Kolom yang belum ada (migrasi 0014 belum dijalankan) berarti tanpa detail, bukan galeri rusak. */
+    detail_urls: Array.isArray(item.detail_urls) ? item.detail_urls.filter(Boolean).slice(0, MAX_DETAIL) : [],
   }));
 }
 
@@ -130,6 +137,18 @@ export interface GalleryDraft {
   url: string;
   /** Alamat situs yang dibuka saat judul kartu diklik (mis. https://toko.../). */
   link: string;
+  /** Alamat gambar detail; baris kosong di formulir tidak ikut tersimpan. */
+  details: string[];
+}
+
+/**
+ * Gambar yang boleh ditampilkan layar penuh untuk satu kartu: gambar utama dulu,
+ * lalu detailnya. Bingkai contoh tidak pernah masuk sini — `image_url`-nya kosong,
+ * jadi yang tampil tetap SVG bikinan `contohSlot()`.
+ */
+export function daftarGambar(item: Pick<GalleryItem, 'image_url'> & { detail_urls?: string[] | null }): string[] {
+  if (!item.image_url) return [];
+  return [item.image_url, ...(item.detail_urls ?? [])].filter(Boolean).slice(0, MAX_DETAIL + 1);
 }
 
 /**
@@ -171,6 +190,15 @@ export async function saveGalleryItem(
   if (draft.link.trim() && !tautan) {
     throw new Error('Alamat web judul harus diawali "/", "#", atau "https://" — tanpa spasi.');
   }
+  /* Detail memakai pagar yang sama dengan gambar utama, dengan nomor baris yang disebut
+     supaya admin tahu field mana yang ditolak. */
+  const detail = (draft.details ?? []).map(s => s.trim()).filter(Boolean);
+  if (detail.length > MAX_DETAIL) throw new Error(`Gambar detail maksimal ${MAX_DETAIL} alamat.`);
+  detail.forEach((a, i) => {
+    if (!/^(\/[^/]|https:\/\/)/.test(a)) {
+      throw new Error(`Alamat detail ke-${i + 1} harus diawali "/" atau "https://".`);
+    }
+  });
 
   let newPath: string | null = null;
   const oldPath = existing?.image_path ?? null;
@@ -197,6 +225,7 @@ export async function saveGalleryItem(
     image_path: newPath ?? (draft.removeImage ? null : oldPath),
     image_url: newPath ? null : alamat.slice(0, 600) || null,
     link_url: tautan || null,
+    detail_urls: detail.map(s => s.slice(0, 600)),
   };
 
   const query = existing
@@ -323,5 +352,6 @@ export function demoSlots(jumlah: number = INITIAL_SLOT_COUNT): GalleryItem[] {
     image_url: null,
     image_ref: null,
     link_url: null,
+    detail_urls: [],
   }));
 }

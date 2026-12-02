@@ -11,7 +11,7 @@ import {
   VIEW_ANGLE,
 } from '@/lib/motion';
 import { dalamWebview, kenaliPeranti, langkahPemasangan } from '@/lib/pwa';
-import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, demoSlots, nextPosition, tautanJudul, type GalleryItem } from '@/lib/gallery';
+import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, MAX_DETAIL, daftarGambar, demoSlots, nextPosition, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { ruteKonsol } from '@/lib/routes';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
@@ -540,6 +540,7 @@ describe('tautan judul pada kartu galeri', () => {
     image_url: '/karya/deconstruction-store.png',
     image_ref: '/karya/deconstruction-store.png',
     link_url: null,
+    detail_urls: [],
     ...sebagian,
   });
 
@@ -598,5 +599,65 @@ describe('daftar karya yang ditulis lewat migrasi dan halaman portofolio', () =>
     const gambar = [...html.matchAll(/src="(\/karya\/[^"]+)"/g)].map(m => m[1]);
     expect(gambar.length).toBeGreaterThan(0);
     for (const g of gambar) expect(existsSync(join(AKAR, 'public', g)), g).toBe(true);
+  });
+});
+
+describe('gambar detail pada layar penuh', () => {
+  const GALAT = /^(\/[^/]|https:\/\/)/;
+
+  it('daftar gambar selalu dimulai dari gambar utama dan berhenti di tujuh', () => {
+    expect(daftarGambar({ image_url: '', detail_urls: ['/a.png'] })).toEqual([]);
+    expect(daftarGambar({ image_url: '/utama.png', detail_urls: [] })).toEqual(['/utama.png']);
+    expect(daftarGambar({ image_url: '/utama.png', detail_urls: ['/d1.png', '/d2.png'] })).toEqual([
+      '/utama.png',
+      '/d1.png',
+      '/d2.png',
+    ]);
+    // Tujuh alamat masuk: pagar yang sama dipakai panel konsol dan basis data.
+    const banyak = Array.from({ length: 9 }, (_, i) => `/d${i}.png`);
+    expect(daftarGambar({ image_url: '/utama.png', detail_urls: banyak })).toHaveLength(MAX_DETAIL + 1);
+    expect(MAX_DETAIL).toBe(6);
+  });
+
+  it('kolom yang belum dimigrasi tidak membuat layar penuh rusak', () => {
+    expect(daftarGambar({ image_url: '/utama.png' })).toEqual(['/utama.png']);
+    expect(daftarGambar({ image_url: '/utama.png', detail_urls: ['', null as unknown as string] })).toEqual(['/utama.png']);
+  });
+
+  it('alamat detail yang ditulis migrasi lolos pagar yang sama dengan panel', () => {
+    const folder = join(AKAR, 'supabase/migrations');
+    const array = readdirSync(folder)
+      .filter(nama => nama.endsWith('.sql'))
+      .flatMap(nama => [...readFileSync(join(folder, nama), 'utf8').matchAll(/detail_urls\s*=\s*'\{([^}]*)\}'/g)].map(m => m[1]));
+    expect(array.length).toBeGreaterThan(0);
+    for (const isi of array) {
+      const alamat = isi.split(',').filter(Boolean);
+      expect(alamat.length).toBeLessThanOrEqual(MAX_DETAIL);
+      for (const a of alamat) {
+        expect(GALAT.test(a), a).toBe(true);
+        expect(/[\s"'<>\\]/.test(a), a).toBe(false);
+      }
+    }
+  });
+
+  it('berkas detail yang disebut migrasi ada di bundel dan ikut diarsipkan luring', () => {
+    const folder = join(AKAR, 'supabase/migrations');
+    const sw = readFileSync(join(AKAR, 'public/sw.js'), 'utf8');
+    const alamat = readdirSync(folder)
+      .filter(nama => nama.endsWith('.sql'))
+      .flatMap(nama => [...readFileSync(join(folder, nama), 'utf8').matchAll(/'(\/karya\/[^']+)'/g)].map(m => m[1]));
+    expect(alamat.length).toBeGreaterThan(0);
+    for (const a of new Set(alamat)) {
+      expect(existsSync(join(AKAR, 'public', a)), a).toBe(true);
+      expect(sw.includes(`'${a}'`), `${a} belum ada di INTI public/sw.js`).toBe(true);
+    }
+  });
+
+  it('pagar basis data memakai batas enam yang sama dengan kode', () => {
+    const sql = readFileSync(join(AKAR, 'supabase/migrations/0014_detail_galeri.sql'), 'utf8');
+    expect(sql).toMatch(/array_length\(\s*urls,\s*1\s*\),\s*0\s*\)\s*<=\s*6/);
+    // CHECK tidak boleh berisi subqueries, jadi validasinya fungsi immutable yang diberi hak execute.
+    expect(sql).toMatch(/language sql\s+immutable/i);
+    expect(sql).toMatch(/grant execute on function public\.gallery_detail_urls_aman\(text\[\]\) to [^;]*service_role/i);
   });
 });

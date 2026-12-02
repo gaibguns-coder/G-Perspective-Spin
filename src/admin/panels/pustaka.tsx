@@ -62,6 +62,8 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
   const [berkas, setBerkas] = useState<File | null>(null);
   const [alamat, setAlamat] = useState('');
   const [tautan, setTautan] = useState('');
+  /** Isi kolom detail_urls. Baris kosong tidak ikut tersimpan, jadi kartu bisa ditinggal satu gambar. */
+  const [detail, setDetail] = useState<string[]>([]);
   const [hapusGambar, setHapusGambar] = useState(false);
   const [sedang, setSedang] = useState(false);
   const [menghapus, setMenghapus] = useState<GalleryItem | null>(null);
@@ -90,6 +92,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     setBerkas(null);
     setAlamat(item === 'baru' ? '' : item.image_ref ?? '');
     setTautan(item === 'baru' ? '' : item.link_url ?? '');
+    setDetail(item === 'baru' ? [] : [...item.detail_urls]);
     setHapusGambar(false);
     setPapan('');
   };
@@ -114,7 +117,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     try {
       const yatim = await saveGalleryItem(
         rapi(aktif),
-        { title: judul, description: deskripsi, file: berkas, removeImage: hapusGambar, url: alamat, link: tautan },
+        { title: judul, description: deskripsi, file: berkas, removeImage: hapusGambar, url: alamat, link: tautan, details: detail },
         nextPosition(items),
       );
       await baca();
@@ -294,6 +297,48 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
                     bawah ikut dipilih, berkas yang dipakai dan alamat ini dikosongkan.
                   </small>
                 </label>
+                <div className="ad-form-detail">
+                  <span className="ad-form-berkas">
+                    <ImageIcon className="size-3.5" />
+                    Gambar detail
+                    <em>{detail.filter(s => s.trim()).length} / 6</em>
+                  </span>
+                  {detail.map((s, i) => (
+                    <div className="ad-form-detail-baris" key={i}>
+                      <input
+                        type="text"
+                        maxLength={600}
+                        value={s}
+                        onChange={e => setDetail(d => d.map((x, j) => (j === i ? e.target.value : x)))}
+                        placeholder="/karya/arunika-kalender.png atau https://…/detail.jpg"
+                        aria-label={`Alamat gambar detail ke-${i + 1}`}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        aria-label={`Hapus gambar detail ke-${i + 1}`}
+                        onClick={() => setDetail(d => d.filter((_, j) => j !== i))}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {detail.length < 6 && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setDetail(d => [...d, ''])}>
+                      <Plus className="size-3.5" />
+                      Tambah gambar detail
+                    </Button>
+                  )}
+                  <small>
+                    Gambar tambahan ini hanya tampil di <b>layar penuh</b>, sebagai keping kecil di bawah
+                    gambar besar untuk memperlihatkan detail yang diceritakan deskripsi — halaman kalender,
+                    modul stok, atau tampilan seluler. Judul dan deskripsi tetap satu per kartu. Sama seperti
+                    alamat gambar, yang diterima hanya awalan <code>/</code> atau <code>https://</code>, dan
+                    maksimal enam baris.
+                  </small>
+                </div>
                 <label>
                   <span className="ad-form-berkas">
                     <Upload className="size-3.5" />
