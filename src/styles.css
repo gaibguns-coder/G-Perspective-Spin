@@ -1411,18 +1411,6 @@ a.settings-button:hover {
   opacity: 0.66;
 }
 
-/* Titik tanda setelah judul menahankan mata di baris pertama. */
-.judul-titik {
-  display: inline-block;
-  width: 0.24em;
-  height: 0.24em;
-  margin-left: 0.16em;
-  border-radius: 50%;
-  background: var(--primary);
-  box-shadow: 0 0 16px 2px var(--card-glow);
-  vertical-align: baseline;
-  animation: gs-napas 2.8s ease-in-out infinite;
-}
 /* Napas kartu: tiap slot menyalakan cahaya dari bawah pada fase berbeda, jadi
    kincin terasa hidup walau putarannya seragam. Angka indeks dikirim dari JSX. */
 .gallery-tile::before {
@@ -1808,7 +1796,6 @@ a.settings-button:hover {
 @media (prefers-reduced-motion: reduce) {
   .header-kedip.is-jalan,
   .footer-kedip,
-  .judul-titik,
   /* Pita specular ditiupkan lewat @property, jadi `transition: none` di atas tidak
      memengaruhinya — animasinya harus dimatikan sendiri. Garisnya tetap ada, hanya
      tidak berjalan. */

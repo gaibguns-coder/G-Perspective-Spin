@@ -393,7 +393,6 @@ export function Gallery() {
             {ada('introTitle') && (
               <h1 style={gaya('introTitle')}>
                 {isi('introTitle')}
-                <span className="judul-titik" />
               </h1>
             )}
             {ada('introSubtitle') && (
