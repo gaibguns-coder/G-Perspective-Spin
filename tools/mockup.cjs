@@ -149,7 +149,10 @@ for (let y = 0; y < lh; y++) {
     const i = idx(lx + x, ly + y);
     for (let ch = 0; ch < 3; ch++) {
       const tambah = kilau * (ch === 2 ? 1 : ch === 1 ? 0.86 : 0.6);
-      data[i + ch] = data[i + ch] * (1 - gelap) + tambah;
+      /* Wajib dipangkas: `data` itu Buffer, jadi nilai di atas 255 tersimpan sebagai
+         sisa bagi 256. Pada halaman terang kilau ini berubah menjadi bintik kuning dan
+         merah alih-alih kaca mengilap. */
+      data[i + ch] = Math.min(255, data[i + ch] * (1 - gelap) + tambah);
     }
   }
 }

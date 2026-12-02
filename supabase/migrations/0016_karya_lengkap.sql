@@ -34,7 +34,7 @@ where position = 1;
 
 -- 2. Deconstruction Store: halaman produk, keranjang, dan Terlaris.
 update public.gallery_items set
-  detail_urls = '{/karya/deconstruction-produk.png,/karya/deconstruction-keranjang.png,/karya/deconstruction-terlaris.png,/karya/deconstruction-store-detail.png}'::text[]
+  detail_urls = '{/karya/deconstruction-produk.png,/karya/deconstruction-keranjang.png,/karya/deconstruction-terlaris.png}'::text[]
 where position = 2;
 
 -- 3. Harvest Days: ladang, pabrik, dan toko dalam permainan.
@@ -45,12 +45,12 @@ where position = 3;
 -- 4. Arunika: alur reservasi langkah demi langkah sampai kalender dan konsolnya.
 update public.gallery_items set
   description = 'Kalender slot studio wellness yang menghitung kapasitas dari jam operasional: pilih layanan, tentukan studio dan terapis, ambil jam yang benar-benar kosong, lalu simpan kode reservasi yang masih bisa diubah sendiri. Riwayat, pembatalan, dan daftar tunggu dikelola dari satu konsol.',
-  detail_urls = '{/karya/arunika-reservasi-langkah1.png,/karya/arunika-reservasi-jadwal.png,/karya/arunika-reservasi-ringkasan.png,/karya/arunika-reservasi-admin.png,/karya/arunika-reservasi-detail.png}'::text[]
+  detail_urls = '{/karya/arunika-reservasi-langkah1.png,/karya/arunika-reservasi-jadwal.png,/karya/arunika-reservasi-ringkasan.png,/karya/arunika-reservasi-admin.png}'::text[]
 where position = 4;
 
--- 5. Pamong: dashboard, keuangan, penjualan, dan stok setelah pemilih peran.
+-- 5. Pamong: dashboard pemilik, laporan, penjualan, dan stok setelah pemilih peran.
 update public.gallery_items set
-  detail_urls = '{/karya/pamong-dashboard.png,/karya/pamong-keuangan.png,/karya/pamong-penjualan.png,/karya/pamong-stok.png,/karya/pamong-administrasi-detail.png}'::text[]
+  detail_urls = '{/karya/pamong-dashboard.png,/karya/pamong-laporan.png,/karya/pamong-penjualan.png,/karya/pamong-stok.png}'::text[]
 where position = 5;
 
 -- 6. Saung Wangun: layanan, portofolio proyek, tentang, dan kontak.
@@ -96,3 +96,9 @@ where position = 10;
 
 -- Bingkai kosong yang tersisa.
 delete from public.gallery_items where position > 10;
+
+-- Catatan: tiga berkas *-detail.png warisan 0015 (arunika-reservasi-detail,
+-- pamong-administrasi-detail, deconstruction-store-detail) tidak lagi dipasang ke
+-- kartu karena isinya sudah tertutup bidikan per halaman di atas — wizard langkah 1,
+-- pemilih peran, dan halaman Terlaris sekarang punya berkas sendiri. Ketiganya tetap
+-- ada di public/karya/ karena 0015 menamai alamatnya dan riwayat migrasi tidak diubah.
