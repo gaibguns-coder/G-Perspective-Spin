@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /ceopusat
+
+Sitemap: https://g-perspective-spin-c6vh82w25x7.qoder.website/sitemap.xml

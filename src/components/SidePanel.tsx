@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { Check, Copy, Download, Maximize, Minimize, Moon, Palette, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { Button } from './ui/Button';
 import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
+import { pakaiJebakanFokus } from '@/lib/fokus';
 import { useFullscreen, usePwaInstall } from '@/lib/pwa';
 
 interface Props {
@@ -19,6 +21,11 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
   const fullscreen = useFullscreen();
   const palet = colorThemes[colorTheme] ?? colorThemes.cyan;
   const { line, glow } = paletteColors(colorTheme, theme === 'dark');
+  /* Rel ini selalu terpasang dan hanya `inert` saat tertutup, jadi jebakan fokusnya
+     ikut `open`: tanpa latar yang ikut inert, Tab bisa lolos ke halaman di balik
+     layar yang sedang tertutup backdrop. */
+  const rel = useRef<HTMLElement>(null);
+  pakaiJebakanFokus(open, rel);
 
   return (
     <>
@@ -28,9 +35,10 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
         aria-hidden="true"
       />
       <aside
+        ref={rel}
         className={`side-panel${open ? ' is-open' : ''}`}
         role="dialog"
-        aria-modal="false"
+        aria-modal="true"
         aria-label="Pengaturan tampilan"
         aria-hidden={!open}
         inert={!open}

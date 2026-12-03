@@ -533,6 +533,19 @@ a.settings-button:hover {
   justify-content: space-between;
   align-items: center;
 }
+/* Tombol berbagi dan tutup berdampingan; di antaranya sitasi hasil salin. */
+.viewer-aksi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viewer-sirat {
+  max-width: 46ch;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+  text-align: right;
+}
 .viewer-image {
   min-height: 0;
   flex: 1;

@@ -92,6 +92,28 @@ export const ruteHal = (slug: string) => `#/hal/${slug}`;
 export const tautanHal = (slug: string) => `/${ruteHal(slug)}`;
 
 /**
+ * Alamat satu kartu di kincin: `#/karya/<posisi>` membuka layar penuh kartu itu.
+ * Hash tidak pernah dikirim ke server, jadi host tetap membalas 200 untuk tautan
+ * yang dibagikan, dan `slugDariAlamat()` mengembalikan null sehingga tampilan yang
+ * dibuka tetap galeri, bukan halaman kustom.
+ */
+export const ruteKarya = (posisi: number) => `#/karya/${posisi}`;
+
+/** Lihat `tautanHal()`: dari dokumen lain path galeri harus ditulis lebih dulu. */
+export const tautanKarya = (posisi: number) => `/${ruteKarya(posisi)}`;
+
+/** Posisi kartu dari hash; 0 berarti alamat saat ini bukan kartu tertentu. */
+export function posisiKarya(hash: string): number {
+  const cocok = /^#\/karya\/(\d{1,3})$/.exec(hash);
+  if (!cocok) return 0;
+  const angka = Number(cocok[1]);
+  return angka >= 1 ? angka : 0;
+}
+
+/** Posisi kartu pada alamat saat ini. */
+export const posisiKaryaSaatIni = () => posisiKarya(window.location.hash);
+
+/**
  * Tautan pada daftar bilah atas, meniru pola `hal:`: satu baris site_menus berawalan
  * `taut:` = satu menu yang membuka alamat. Karena kolomnya baru (migrasi
  * `supabase/migrations/0009_tautan_bilah.sql`), alamat ditulis lewat batch `tautan`

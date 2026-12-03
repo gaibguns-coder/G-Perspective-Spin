@@ -142,6 +142,16 @@ export interface GalleryDraft {
 }
 
 /**
+ * Kanvas bikinan tools/gambar.cjs: `kecil` melebar ke 800 dan `koridor` 800×500, jadi
+ * seluruh bidikan galeri berbandingan 16:10. Angka ini dipakai sebagai atribut
+ * `width`/`height` pada <img> supaya kartu punya kerangka walau CSS belum sempat
+ * dibaca; `.gallery-tile img` dan `.viewer-image img` mengatur kedua sumbu, jadi
+ * gambar yang berbandingan lain tetap tidak akan terlihat gepeng.
+ */
+export const KARYA_LEBAR = 800;
+export const KARYA_TINGGI = 500;
+
+/**
  * Gambar yang boleh ditampilkan layar penuh untuk satu kartu: gambar utama dulu,
  * lalu detailnya. Bingkai contoh tidak pernah masuk sini — `image_url`-nya kosong,
  * jadi yang tampil tetap SVG bikinan `contohSlot()`.

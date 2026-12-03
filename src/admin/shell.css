@@ -876,3 +876,253 @@ div.ad-catat {
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 60%, transparent), transparent);
 }
 
+/* ── Suara bar Simpan ──────────────────────────────────────────────────────
+   Dibaca penggabungan fokus saat tombol ditekan dari keyboard: teksnya berada di
+   kaki layar, jadi ia harus selalu ada walau papan pesannya sedang digulir. */
+.ad-simpan-suara {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.ad-simpan-suara:empty {
+  display: none;
+}
+
+/* ── Tinjauan sebelum Simpan ─────────────────────────────────────────────── */
+.ad-layar {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.ad-tinjau {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: min(82svh, 640px);
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 30px 70px -30px rgb(0 0 0 / 65%), 0 0 40px -28px color-mix(in srgb, var(--primary) 70%, transparent);
+  overflow: hidden;
+}
+
+.ad-tinjau-atas {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ad-tinjau-lencana {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.ad-tinjau-atas h2 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+
+.ad-tinjau-atas p {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  max-width: 62ch;
+}
+
+.ad-tinjau-atas > :last-child {
+  margin-left: auto;
+}
+
+.ad-tinjau-isi {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 16px 14px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.ad-tinjau-grup h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.ad-tinjau-grup h3 em {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.ad-tinjau-grup ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ad-tinjau-grup li {
+  display: grid;
+  grid-template-columns: minmax(110px, 214px) 1fr;
+  gap: 4px 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.ad-tinjau-grup li:last-child {
+  border-bottom: 0;
+}
+
+.ad-tinjau-grup li b {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.ad-tinjau-nilai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.ad-tinjau-nilai del,
+.ad-tinjau-nilai ins {
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ad-tinjau-nilai del {
+  color: color-mix(in srgb, var(--muted-foreground) 82%, var(--foreground));
+  background: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+}
+
+.ad-tinjau-nilai ins {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+  font-weight: 550;
+}
+
+.ad-tinjau-nilai i {
+  font-style: normal;
+  color: var(--muted-foreground);
+}
+
+/* Baris baru dan barus terhapus hanya punya satu sisi, jadi panahnya dibuang. */
+.ad-tinjau-grup li[data-jenis='tambah'] del,
+.ad-tinjau-grup li[data-jenis='hapus'] ins,
+.ad-tinjau-grup li[data-jenis='tambah'] del + i,
+.ad-tinjau-grup li[data-jenis='hapus'] ins + i,
+.ad-tinjau-grup li[data-jenis='hapus'] del + i {
+  display: none;
+}
+
+.ad-tinjau-grup li[data-jenis='urutan'] .ad-tinjau-nilai del,
+.ad-tinjau-grup li[data-jenis='urutan'] .ad-tinjau-nilai ins {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.2px;
+}
+
+.ad-tinjau-kosong {
+  padding: 18px 0 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.ad-tinjau-bawah {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+}
+
+.ad-tinjau-ket {
+  margin-right: auto;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 620px) {
+  .ad-tinjau-grup li {
+    grid-template-columns: 1fr;
+  }
+
+  .ad-tinjau-ket {
+    display: none;
+  }
+}
+
+/* ── View Transition antar panel ─────────────────────────────────────────
+   Nama dipasang pada isi panel saja supaya bilah kiri dan kepala tidak ikut
+   bersilang. `@supports` menahan seluruh bloknya: peramban tanpa dukungan tidak
+   pernah melihat properti ini, sehingga perilaku tetap berpindah langsung. */
+@supports (view-transition-name: none) {
+  .ad-utama {
+    view-transition-name: ad-utama;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-old(ad-utama) {
+    animation: ad-panel-lama 150ms ease both;
+  }
+
+  ::view-transition-new(ad-utama) {
+    animation: ad-panel-baru 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes ad-panel-lama {
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes ad-panel-baru {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

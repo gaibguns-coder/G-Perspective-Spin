@@ -26,6 +26,8 @@ import {
  */
 export interface AdminDraft {
   draft: SiteContent;
+  /** Isi database pada Simpan terakhir; dasar pratinjau perbedaan sebelum menulis. */
+  awalan: SiteContent;
   muat: boolean;
   simpanSedang: boolean;
   galat: string;
@@ -146,9 +148,20 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setSukses('');
   }, []);
 
+  /* Baseline disimpan sebagai string (dipakai `kotor`), objeknya diturunkan di sini
+     supaya dialog pratinjau bisa membandingkan kolom satu per satu. */
+  const awalan = useMemo<SiteContent>(() => {
+    try {
+      return JSON.parse(awal) as SiteContent;
+    } catch {
+      return kontenBawaan();
+    }
+  }, [awal]);
+
   const nilai = useMemo<AdminDraft>(
     () => ({
       draft,
+      awalan,
       muat,
       simpanSedang,
       galat,
@@ -225,7 +238,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [draft, awal, muat, simpanSedang, galat, sukses, sunting],
+    [draft, awal, awalan, muat, simpanSedang, galat, sukses, sunting],
   );
 
   const sesi = useMemo<Sesi>(

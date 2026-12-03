@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seo": "node tools/seo.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

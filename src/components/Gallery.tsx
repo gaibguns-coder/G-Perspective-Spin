@@ -11,6 +11,7 @@ import {
   Pause,
   Play,
   Settings,
+  Share2,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -21,6 +22,8 @@ import { PerspectiveCorridor } from './PerspectiveCorridor';
 import { SidePanel } from './SidePanel';
 import { TampilanHalaman } from './HalamanKustom';
 import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
+import { pakaiJebakanFokus } from '@/lib/fokus';
+import { bagiKarya } from '@/lib/bagi';
 import {
   bacaPreferensi,
   blokOf,
@@ -30,9 +33,12 @@ import {
   kontenBawaan,
   loadContent,
   menuOn,
+  posisiKarya,
   ruteHal,
+  ruteKarya,
   simpanPreferensi,
   slugDariAlamat,
+  tautanKarya,
   terapkanMeta,
   textOf,
   type BlockKey,
@@ -40,7 +46,7 @@ import {
   type SiteContent,
   type TextKey,
 } from '@/lib/settings';
-import { checkAdminAccess, daftarGambar, demoSlots, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
+import { checkAdminAccess, daftarGambar, demoSlots, KARYA_LEBAR, KARYA_TINGGI, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '@/lib/supabase';
 import { PERSPECTIVE_DASAR, advanceRotation, easeFaktor, radiusRing, tileOpacity } from '@/lib/motion';
@@ -67,6 +73,10 @@ export function Gallery() {
   const [content, setContent] = useState<SiteContent>(() => kontenBawaan());
   /** Halaman kustom dipakai lewat #/hal/<slug> supaya host tidak mengembalikan 404. */
   const [hal, setHal] = useState<string | null>(() => slugDariAlamat());
+  /** Wadah layar penuh: sasaran jebakan fokus, dan elemen yang diberi nama transisi. */
+  const layar = useRef<HTMLElement>(null);
+  /** Dibacakan penggabungan fokus dan ditampilkan sebaris di kepala layar penuh. */
+  const [statusBagi, setStatusBagi] = useState('');
 
   useEffect(() => {
     const onHash = () => {
@@ -220,15 +230,54 @@ export function Gallery() {
     return () => cancelAnimationFrame(id);
   }, [playing, tertutup, mainKursor, speed, direction, count, sumbu, m.hoverPct, m.easeRate, m.degPerSec, m.fadePct]);
 
+  /** Menutup layar penuh sekalian membersihkan alamat kartunya dari bilah alamat. */
+  function tutupLayar() {
+    setSelected(null);
+    setHovering(false);
+    if (posisiKarya(window.location.hash)) window.location.hash = '/';
+  }
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
-      setSelected(null);
       setPanelOpen(false);
+      if (selected) tutupLayar();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [selected]);
+
+  /* Alamat menjadi jalan masuk: `#/karya/3` membuka kartu ketiga, dan alamat apa pun
+     yang tidak menunjuk kartu (tautan menu, tombol kembali) menutupnya lagi. Kartu
+     contoh tanpa foto tetap punya posisi, jadi alamatnya tidak pernah menggantung.
+     `idTerbuka` diisi saat render supaya klik kartu dan hashchange tidak bertabrakan. */
+  const idTerbuka = useRef<string | null>(null);
+  idTerbuka.current = selected?.id ?? null;
+
+  useEffect(() => {
+    function selaraskan() {
+      const posisi = posisiKarya(window.location.hash);
+      if (!posisi) {
+        if (idTerbuka.current) {
+          setSelected(null);
+          setHovering(false);
+        }
+        return;
+      }
+      const item = items[posisi - 1];
+      if (!item || idTerbuka.current === item.id) return;
+      idTerbuka.current = item.id;
+      setSelected(item);
+      setDetailAktif(0);
+    }
+    selaraskan();
+    window.addEventListener('hashchange', selaraskan);
+    return () => window.removeEventListener('hashchange', selaraskan);
+  }, [items]);
+
+  /* Tab, Shift+Tab, dan fokus awal tetap di dalam layar penuh; saat ditutup fokus
+     kembali ke kartu yang tadi dibuka, bukan ke bagian atas dokumen. */
+  pakaiJebakanFokus(selected !== null, layar);
 
   /* Panah kiri/kanan hanya hidup di layar penuh: kincin tidak pernah punya navigasi keyboard,
      jadi tidak ada tombol yang dirampas dari panggung. */
@@ -319,6 +368,34 @@ export function Gallery() {
     simpanPreferensi({ autoplay: aktif });
   }
 
+  /** Membuka layar penuh sekalian menulis `#/karya/<posisi>` supaya alamatnya bisa dibagikan. */
+  function bukaKarya(item: GalleryItem, posisi: number) {
+    /* Panel pengaturan menutupi panggung; kalau keduanya terbuka, dua jebakan fokus
+       akan berebut satu tombol Tab, jadi yang di belakang ditutup lebih dulu. */
+    setPanelOpen(false);
+    setSelected(item);
+    setDetailAktif(0);
+    if (posisiKarya(window.location.hash) !== posisi) window.location.hash = ruteKarya(posisi);
+  }
+
+  /** Sheet berbagi di ponsel, papan klip di desktop; keduanya boleh dibatalkan. */
+  async function bagikan(item: GalleryItem) {
+    const alamat = `${window.location.origin}${tautanKarya(nomorContoh(item))}`;
+    setStatusBagi('Menyiapkan tautan…');
+    const hasil = await bagiKarya(alamat, judulKartu(item));
+    if (hasil.batal) {
+      setStatusBagi('');
+      return;
+    }
+    setStatusBagi(
+      !hasil.berhasil
+        ? 'Menyalin gagal — ambil alamatnya dari bilah peramban.'
+        : hasil.metode === 'share'
+          ? 'Tautan dibagikan.'
+          : 'Tautan disalin, tempel di mana saja.',
+    );
+  }
+
   return (
     <main className="gallery-app" data-hud={tampil('hud') ? 'nyala' : 'mati'}>
       {/* Rel merek di tepi kiri; sudut, mistar, dan garis kecil lain sengaja tidak
@@ -329,7 +406,7 @@ export function Gallery() {
       {tampil('header') && (
         <header className="gallery-header" style={letak('header')}>
           <div className="brand">
-            <img src="/logo.png" alt={`Logo ${isi('brand')}`} className="brand-icon size-7 rounded-md object-contain" />
+            <img src="/logo.png" alt={`Logo ${isi('brand')}`} className="brand-icon size-7 rounded-md object-contain" width={512} height={512} decoding="async" />
             {ada('brand') && (
               <span style={gaya('brand')}>{isi('brand')}</span>
             )}
@@ -407,7 +484,7 @@ export function Gallery() {
       )}
 
       {(NOT_CONFIGURED_MESSAGE || loadError) && (
-        <p className="notice">{NOT_CONFIGURED_MESSAGE || loadError}</p>
+        <p className="notice" role="alert">{NOT_CONFIGURED_MESSAGE || loadError}</p>
       )}
 
       <section className="scene" aria-label="Carousel gambar 3D" style={{ ...letak('scene'), ...gayaScene }}>
@@ -441,16 +518,13 @@ export function Gallery() {
                   onMouseLeave={() => setHovering(false)}
                   onFocus={() => setHovering(true)}
                   onBlur={() => setHovering(false)}
-                  onClick={() => {
-                    setSelected(item);
-                    setDetailAktif(0);
-                  }}
+                  onClick={() => bukaKarya(item, index + 1)}
                 >
                   {item.image_url ? (
-                    <img src={item.image_url} alt={item.title} />
+                    <img src={item.image_url} alt={item.title} width={KARYA_LEBAR} height={KARYA_TINGGI} decoding="async" />
                   ) : (
                     <>
-                      <img src={contohSlot(index + 1)} alt="" aria-hidden="true" />
+                      <img src={contohSlot(index + 1)} alt="" aria-hidden="true" width={KARYA_LEBAR} height={KARYA_TINGGI} decoding="async" />
                       {ada('tileEmpty') && <span className="tile-label" style={gaya('tileEmpty')}>{isi('tileEmpty')}</span>}
                     </>
                   )}
@@ -580,15 +654,28 @@ export function Gallery() {
       )}
 
       {selected && (
-        <section className="viewer" role="dialog" aria-modal="true" aria-label={judulKartu(selected)}>
+        <section ref={layar} className="viewer" role="dialog" aria-modal="true" aria-label={judulKartu(selected)}>
           <div className="viewer-header">
             <div className="brand">
-              <img src="/logo.png" alt={`Logo ${isi('brand')}`} className="brand-icon size-5 rounded-sm object-contain" />
+              <img src="/logo.png" alt={`Logo ${isi('brand')}`} className="brand-icon size-5 rounded-sm object-contain" width={512} height={512} decoding="async" />
               {ada('brand') && <span style={gaya('brand')}>{isi('brand')}</span>}
             </div>
-            <Button variant="ghost" size="icon" autoFocus aria-label="Tutup gambar" onClick={() => { setSelected(null); setHovering(false); }}>
-              <X />
-            </Button>
+            <span className="viewer-aksi">
+              {/* Dibacakan penggabungan fokus: tautannya bisa disalin tanpa melihat bilah alamat. */}
+              <span className="viewer-sirat" role="status">{statusBagi}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Bagikan ${judulKartu(selected)}`}
+                title="Salin tautan kartu ini"
+                onClick={() => void bagikan(selected)}
+              >
+                <Share2 />
+              </Button>
+              <Button variant="ghost" size="icon" data-fokus-awal aria-label="Tutup gambar" title="Tutup (Esc)" onClick={tutupLayar}>
+                <X />
+              </Button>
+            </span>
           </div>
           <div className="viewer-image">
             {gambarTerpilih.length ? (
@@ -596,10 +683,14 @@ export function Gallery() {
                 key={gambarTerpilih[aktifGambar]}
                 src={gambarTerpilih[aktifGambar]}
                 alt={aktifGambar === 0 ? selected.title : `${selected.title} — detail ${aktifGambar}`}
+                width={KARYA_LEBAR}
+                height={KARYA_TINGGI}
+                decoding="async"
+                fetchPriority={aktifGambar === 0 ? 'high' : 'auto'}
               />
             ) : (
               <div className="viewer-contoh">
-                <img src={contohSlot(nomorContoh(selected))} alt="" aria-hidden="true" />
+                <img src={contohSlot(nomorContoh(selected))} alt="" aria-hidden="true" width={KARYA_LEBAR} height={KARYA_TINGGI} decoding="async" />
                 {ada('viewerEmpty') && (
                   <span className="viewer-chip" style={gaya('viewerEmpty')}>{isi('viewerEmpty')}</span>
                 )}
@@ -620,7 +711,7 @@ export function Gallery() {
                     aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
                     onClick={() => setDetailAktif(i)}
                   >
-                    <img src={src} alt="" aria-hidden="true" />
+                    <img src={src} alt="" aria-hidden="true" width={KARYA_LEBAR} height={KARYA_TINGGI} loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>

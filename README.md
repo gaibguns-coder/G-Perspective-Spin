@@ -14,6 +14,16 @@ npm run dev               # galeri di http://localhost:5175/ dan konsol di http:
 
 `npm run build` menghasilkan folder `dist/` berupa situs statis yang bisa diunggah ke hosting mana pun (Qoder Sites, Netlify, Cloudflare Pages, GitHub Pages). Versi yang tayang saat ini: https://g-perspective-spin-c6vh82w25x7.qoder.website (konsol: tambahkan `/ceopusat`) — dibangun dari branch `main`, dengan `public/logo.png` (512px), `public/favicon.png` (64px), dan `public/icons/` (192px, 512px, 180px untuk apple-touch-icon) sebagai ikon instalasi.
 
+`npm run seo` membangkitkan `public/sitemap.xml` dan `public/robots.txt` dari alamat tayang. Skripnya sengaja **tidak** membaca berkas env: daftar jalur diketahui orang yang menerbitkan, dan kunci Supabase tidak boleh lewat di alat ini. Jalankan ulang dengan `npm run seo -- --tambah=/hal-istimewa.html` bila nanti ada berkas sungguhan; alamat kartu (`/#/karya/3`) tidak didaftarkan karena mesin pencari membuang bagian hash.
+
+## Aksesibilitas, berbagi, dan tinjauan simpan
+
+* **Layar penuh, panel samping, dan dialog tinjauan menjebak Tab** (`src/lib/fokus.ts`): Tab dari elemen terakhir melompat ke elemen pertama, Shift+Tab sebaliknya, dan fokus dikembalikan ke kartu/pemicu saat ditutup. Elemen dialog diberi `role="dialog"`/`role="alertdialog"` + `aria-modal="true"`.
+* **Tiap kartu punya alamat sendiri** — `/#/karya/<posisi>`. Klik kartu menulis hash, `hashchange` membuka layarnya, jadi tautan yang dibagikan mendarat di kartu yang sama. Tombol **Bagikan** memakai Web Share bila ada, papan klip di konteks aman, lalu textarea tak terlihat sebagai jalan terakhir; hasilnya diberitakan lewat `role="status"`.
+* **Simpan tidak lagi langsung menulis.** Tombol di bar bawah konsol membuka dialog "Tinjau perubahan" yang menampilkan selisih draf terhadap database per panel (`src/lib/beda.ts`, murni dan diuji), termasuk baris yang hanya **bertukar urutan**.
+* **Gambar membawa ukuran aslinya** (`width`/`height` 800×500 dari `public/karya`, `decoding="async"`, `loading="lazy"` pada thumbnail) sehingga layarnya tidak melompat sebelum foto tiba.
+* **Halaman portofolio hemat render**: `content-visibility: auto` pada kartu/arsip/langkah (bukan pada `#karya` yang menempel), kemunculan saat digulir lewat `animation-timeline: view()` dengan `backwards`, dan `npm run dev` memuat huruf bawaan secara memblokir sementara 15 keluarga pilihan dimuat di belakang. Semua dibungkus `@supports` dan `prefers-reduced-motion`, jadi peramban lama hanya menampilkan halaman apa adanya.
+
 ## Menyiapkan Supabase
 
 1. Buat project Supabase, lalu buka **SQL Editor**.

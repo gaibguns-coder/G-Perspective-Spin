@@ -7,6 +7,8 @@ import { colorThemes, terapkanPalet } from '@/lib/theme';
 import { NOT_CONFIGURED_MESSAGE } from '@/lib/supabase';
 import { useAdmin, useSesi } from './store';
 import { GRUP, PANEL, type PanelDef } from './registry';
+import { TinjauSimpan } from './tinjau';
+import { lembut } from '@/lib/transisi';
 import { useBilah } from './bilah';
 import './shell.css';
 
@@ -131,10 +133,12 @@ function Pintu() {
 
 export function Konsol() {
   const { gerbang, keluar, email } = useSesi();
-  const { simpan, simpanSedang, kotor, keBawaan, muat, galat, sukses, draft } = useAdmin();
+  const { simpan, simpanSedang, kotor, keBawaan, muat, galat, sukses, draft, awalan } = useAdmin();
   const [aktif, setAktif] = useState(idDariAlamat);
   const [bilah, setBilah] = useState(false);
   const [luar, setLuar] = useState(0);
+  /** Pratinjau perbedaan; dibuka dari bar Simpan, bukan langsung menulis. */
+  const [tinjau, setTinjau] = useState(false);
   const bilahKiri = useBilah('panel', 212);
   const [luas, setLuas] = useState(() => window.matchMedia('(min-width: 900px)').matches);
 
@@ -155,6 +159,18 @@ export function Konsol() {
     document.title = `Konsol — ${BRAND}`;
   }, []);
 
+  /* Esc dipakai menutup pratinjau perbedaan. Effeknya harus berada sebelum
+     `return <Pintu />`, bukan sesudahnya: React tidak mengizinkan kait yang
+     muncul-hilang mengikuti gerbang masuk. */
+  useEffect(() => {
+    if (!tinjau) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setTinjau(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tinjau]);
+
   const panel = useMemo<PanelDef>(
     () => PANEL.find(p => p.id === aktif) ?? PANEL[0],
     [aktif],
@@ -172,9 +188,13 @@ export function Konsol() {
   if (gerbang !== 'siap') return <Pintu />;
 
   function pilih(id: string) {
-    window.location.hash = `/${id}`;
-    setAktif(id);
-    setBilah(false);
+    /* Perpindahan panel menukar seluruh isi layar. View Transition membuat silangnya
+       tanpa animasi JavaScript; peramban tanpa dukungan hanya berpindah langsung. */
+    lembut(() => {
+      window.location.hash = `/${id}`;
+      setAktif(id);
+      setBilah(false);
+    });
   }
 
   return (
@@ -201,7 +221,7 @@ export function Konsol() {
           )}
         </button>
         <a className="ad-merek" href="/">
-          <img src="/logo.png" alt="" className="size-5 rounded-md object-contain" />
+          <img src="/logo.png" alt="" className="size-5 rounded-md object-contain" width={512} height={512} decoding="async" />
           <span>
             Konsol <b>{BRAND}</b>
           </span>
@@ -300,14 +320,35 @@ export function Konsol() {
                 : `${panel.label} diubah. Simpan agar terlihat semua pengunjung.`
               : 'Tidak ada perubahan pada draf konten.'}
           </span>
-          <Button variant="outline" size="sm" disabled={simpanSedang || !kotor} onClick={keBawaan} title="Kembalikan seluruh panel ke bawaan aplikasi">
+          {/* Wilayah hidup yang tidak pernah dilepas: tanpa ini, "Tersimpan" muncul di
+              papan yang bisa berada di luar layar gulir dan tidak dibacakan siapa pun. */}
+          <span className="ad-simpan-suara" role="status" aria-live="polite">
+            {simpanSedang ? 'Menyimpan ke database…' : sukses ? 'Tersimpan.' : galat ? 'Penyimpanan gagal.' : ''}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={simpanSedang || !kotor}
+            onClick={keBawaan}
+            title="Kembalikan seluruh panel ke bawaan aplikasi"
+          >
             Bawaan
           </Button>
-          <Button size="sm" disabled={simpanSedang || !kotor} onClick={() => void simpan()}>
+          <Button size="sm" disabled={simpanSedang || !kotor} onClick={() => setTinjau(true)}>
             {simpanSedang ? <Save className="size-4 animate-pulse" /> : <Save className="size-4" />}
-            {simpanSedang ? 'Menyimpan…' : 'Simpan semua'}
+            Simpan semua
           </Button>
         </div>
+      )}
+
+      {tinjau && (
+        <TinjauSimpan
+          awalan={awalan}
+          draf={draft}
+          sedang={simpanSedang}
+          padaBatal={() => setTinjau(false)}
+          padaSimpan={() => void simpan().then(() => setTinjau(false))}
+        />
       )}
     </div>
   );
