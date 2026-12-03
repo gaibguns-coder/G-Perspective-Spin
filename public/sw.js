@@ -2,7 +2,7 @@
    pemasangan aplikasi (ikon sendiri di HP/desktop) dan situs tetap terbuka tanpa jaringan.
    Hanya berkas dari alamat situs ini yang disimpan; gambar dan musik dari Supabase
    selalu diambil segar agar suntingan admin langsung terlihat. */
-const NAMA_CACHE = 'gspin-v19';
+const NAMA_CACHE = 'gspin-v20';
 const INTI = [
   '/',
   '/index.html',
@@ -13,19 +13,22 @@ const INTI = [
   '/logo.png',
   '/og-portofolio.png',
   '/favicon.png',
-  '/karya/galeri-3d.png',
-  '/karya/deconstruction-store.png',
-  '/karya/harvest-days.png',
-  '/karya/nexora-business-os.png',
-  '/karya/arunika-reservasi.png',
-  '/karya/pamong-administrasi.png',
-  '/karya/saung-profil-perusahaan.png',
-  '/karya/sasareng.png',
-  '/karya/kapas-lintang.png',
-  '/karya/paguron.png',
-  '/karya/balekota-properti.png',
-  /* Hanya gambar utama kartu yang diunduh di muka (±2,2 MB). Gambar detail yang
-     diisi migrasi 0016 diminta saat layar penuh dibuka, lalu diambil alih oleh
+  /* Kartu galeri disimpan dalam WebP, bukan PNG: `<picture>` memang meminta WebP
+     lebih dulu, jadi itulah yang harus ada di luring. 2,6 MB PNG jadi 310 KB WebP.
+     PNG-nya tetap dilayan dari jaringan untuk peramban yang tak mengenal WebP. */
+  '/karya/galeri-3d.webp',
+  '/karya/deconstruction-store.webp',
+  '/karya/harvest-days.webp',
+  '/karya/nexora-business-os.webp',
+  '/karya/arunika-reservasi.webp',
+  '/karya/pamong-administrasi.webp',
+  '/karya/saung-profil-perusahaan.webp',
+  '/karya/sasareng.webp',
+  '/karya/kapas-lintang.webp',
+  '/karya/paguron.webp',
+  '/karya/balekota-properti.webp',
+  /* Hanya gambar utama kartu yang diunduh di muka. Gambar detail yang diisi
+     migrasi 0016 diminta saat layar penuh dibuka, lalu diambil alih oleh
      cache runtime pada fetch handler di bawah. */
   '/icons/icon-180.png',
   '/icons/icon-192.png',

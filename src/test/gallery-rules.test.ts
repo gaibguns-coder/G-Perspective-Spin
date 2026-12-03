@@ -11,7 +11,7 @@ import {
   VIEW_ANGLE,
 } from '@/lib/motion';
 import { dalamWebview, kenaliPeranti, langkahPemasangan } from '@/lib/pwa';
-import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, MAX_DETAIL, daftarGambar, demoSlots, nextPosition, tautanJudul, type GalleryItem } from '@/lib/gallery';
+import { ALLOWED_AUDIO_EXT, ALLOWED_IMAGE_TYPES, MAX_DETAIL, daftarGambar, demoSlots, gambarWebp, nextPosition, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { ruteKonsol } from '@/lib/routes';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
@@ -600,6 +600,65 @@ describe('daftar karya yang ditulis lewat migrasi dan halaman portofolio', () =>
     expect(gambar.length).toBeGreaterThan(0);
     for (const g of gambar) expect(existsSync(join(AKAR, 'public', g)), g).toBe(true);
   });
+
+  it('sumber WebP portofolio menunjuk ke berkas yang ikut terkirim', () => {
+    const html = readFileSync(join(AKAR, 'portofolio.html'), 'utf8');
+    const webp = [...html.matchAll(/<source type="image\/webp" srcset="(\/karya\/[^"]+\.webp)" \/>/g)].map(m => m[1]);
+    /* Enam kartu: jumlah ini naik hanya bila ada karya baru yang memang dibidik kameranya. */
+    expect(webp).toHaveLength(6);
+    for (const g of webp) {
+      expect(existsSync(join(AKAR, 'public', g)), g).toBe(true);
+      /* PNG-nya harus tetap ada — itu satu-satunya jalan bagi peramban tanpa WebP. */
+      expect(existsSync(join(AKAR, 'public', g.replace(/\.webp$/, '.png'))), g).toBe(true);
+    }
+  });
+});
+
+describe('pasangan WebP untuk gambar kartu', () => {
+  it('hanya berkas PNG di folder /karya yang diberi kembaran', () => {
+    expect(gambarWebp('/karya/galeri-3d.png')).toBe('/karya/galeri-3d.webp');
+    expect(gambarWebp('/karya/HARVEST-DAYS.PNG')).toBe('/karya/HARVEST-DAYS.webp');
+  });
+
+  it('merek, og:image, alamat luar, dan bingkai contoh tidak ditulis ulang', () => {
+    /* Data-URI contohSlot() adalah SVG: '/karya' tidak pernah muncul di depannya, jadi
+       pagar ini yang menjaga agar tidak ada alamat yang dikarang-karang. */
+    expect(gambarWebp('/logo.png')).toBeNull();
+    expect(gambarWebp('/og-image.png')).toBeNull();
+    expect(gambarWebp('https://cdn.example.com/karya/a.png')).toBeNull();
+    expect(gambarWebp('/karya/harvest-days.jpg')).toBeNull();
+    expect(gambarWebp('/karya/galeri-3d.png?v=2')).toBeNull();
+    expect(gambarWebp('/karyax/a.png')).toBeNull();
+    expect(gambarWebp('data:image/svg+xml;utf8,<svg/>')).toBeNull();
+    expect(gambarWebp('')).toBeNull();
+    expect(gambarWebp(null)).toBeNull();
+    expect(gambarWebp(undefined)).toBeNull();
+  });
+
+  it('setiap PNG public/karya punya WebP yang lebih kecil', () => {
+    const folder = join(AKAR, 'public', 'karya');
+    const png = readdirSync(folder).filter(nama => nama.toLowerCase().endsWith('.png'));
+    expect(png.length).toBeGreaterThan(0);
+    for (const nama of png) {
+      const kembar = join(folder, nama.replace(/\.png$/i, '.webp'));
+      expect(existsSync(kembar), nama).toBe(true);
+      const bytesPng = statSync(join(folder, nama)).size;
+      const bytesWebp = statSync(kembar).size;
+      /* Bila WebP justru lebih besar, sumbernya merugikan — lebih baik PNG dipakai langsung. */
+      expect(bytesWebp, nama).toBeLessThan(bytesPng);
+    }
+  });
+
+  it('penembang WebP tidak membaca berkas rahasia dan hanya memakai ffmpeg', () => {
+    const skrip = readFileSync(join(AKAR, 'tools/webp.cjs'), 'utf8');
+    expect(skrip).not.toMatch(/\.env/i);
+    expect(skrip).toContain('spawnSync');
+    expect(skrip).toContain('libwebp');
+    /* Tanpa cangkang: nama berkas karya boleh berisi spasi, tidak boleh ikut tereksekusi. */
+    expect(skrip).not.toMatch(/shell:\s*true/);
+    const skripPaket = JSON.parse(readFileSync(join(AKAR, 'package.json'), 'utf8'));
+    expect(skripPaket.scripts.webp).toBe('node tools/webp.cjs');
+  });
 });
 
 describe('gambar detail pada layar penuh', () => {
@@ -657,7 +716,10 @@ describe('gambar detail pada layar penuh', () => {
     for (const a of new Set(alamat)) {
       expect(existsSync(join(AKAR, 'public', a)), a).toBe(true);
       if (detail.has(a)) continue;
-      expect(sw.includes(`'${a}'`), `${a} belum ada di INTI public/sw.js`).toBe(true);
+      /* Yang dibayar di muka adalah kembaran WebP-nya: `<picture>` memang meminta berkas
+         itu lebih dulu, jadi PNG hanya turun tangan di peramban tanpa WebP. */
+      const dikarsip = a.replace(/\.png$/i, '.webp');
+      expect(sw.includes(`'${dikarsip}'`) || sw.includes(`'${a}'`), `${a} belum ada di INTI public/sw.js`).toBe(true);
     }
     // INTI diunduh saat instalasi service worker, jadi bobotnya harus tetap masuk akal
     // untuk jaringan ponsel: hanya gambar utama kartu yang boleh dibayar di muka.
@@ -669,7 +731,8 @@ describe('gambar detail pada layar penuh', () => {
       expect(existsSync(berkas), a).toBe(true);
       bobot += statSync(berkas).size;
     }
-    expect(bobot).toBeLessThan(3 * 1024 * 1024);
+    /* Batas lama 3 MB dipakai PNG; WebP membawa sebelas kartu ke bawah 400 KB. */
+    expect(bobot).toBeLessThan(400 * 1024);
   });
 
   it('sepuluh kartu terakhir di kincin punya lebih dari satu gambar', () => {

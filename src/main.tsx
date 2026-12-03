@@ -2,7 +2,12 @@ import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gallery } from './components/Gallery';
 import { ruteKonsol } from './lib/routes';
+import { pasangFx } from './lib/perangkat';
 import './styles.css';
+
+/* Ditulis sebelum frame pertama: menunda kelas ini sampai React siap berarti
+   perangkat lemah sempat menanggung satu layar penuh sapuan lebar dan blur. */
+pasangFx();
 
 interface BoundaryState {
   failed: boolean;

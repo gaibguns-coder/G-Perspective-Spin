@@ -152,6 +152,19 @@ export const KARYA_LEBAR = 800;
 export const KARYA_TINGGI = 500;
 
 /**
+ * Jalur WebP untuk satu gambar kartu, atau null bila tidak ada.
+ *
+ * `tools/webp.cjs` menaruh `.webp` di samping `.png`-nya, jadi pasangan ini bisa
+ * ditebak tanpa membaca daftar berkas. Hanya `/karya/*.png` yang ikut: merek dan
+ * og:image di luar folder itu belum pernah dikonversi, dan bingkai contoh berupa
+ * data-URI SVG tidak boleh ditulis ulang menjadi alamat yang tidak pernah ada.
+ */
+export function gambarWebp(src: string | null | undefined): string | null {
+  if (!src || !/^\/karya\/[^?#]+\.png$/i.test(src)) return null;
+  return src.replace(/\.png$/i, '.webp');
+}
+
+/**
  * Gambar yang boleh ditampilkan layar penuh untuk satu kartu: gambar utama dulu,
  * lalu detailnya. Bingkai contoh tidak pernah masuk sini — `image_url`-nya kosong,
  * jadi yang tampil tetap SVG bikinan `contohSlot()`.

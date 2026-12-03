@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import {
@@ -352,14 +352,19 @@ describe('gambar membawa ukuran aslinya', () => {
 
   it('setiap gambar kartu ditulis dengan lebar, tinggi, dan decoding', () => {
     const galeri = baca('src/components/Gallery.tsx');
-    const img = galeri.match(/<img[^>]*>/g) ?? [];
+    /* `\s` sesudah `img` bukan hiasan: komentar di atas komponen Karya menyebut `<img>`
+       apa adanya, dan tag sungguhan selalu membawa atribut. */
+    const img = galeri.match(/<img\s[^>]*>/g) ?? [];
     expect(img.length).toBeGreaterThan(0);
     for (const tag of img) {
       expect(tag, tag).toContain('width={');
       expect(tag, tag).toContain('height={');
       expect(tag, tag).toContain('decoding="async"');
     }
-    expect(galeri).toContain('loading="lazy"');
+    /* Gambar kartu tidak lagi ditulis sebagai <img> polos, melainkan lewat Karya(). */
+    expect((galeri.match(/<Karya\b/g) ?? []).length).toBe(3);
+    expect(galeri).toContain('type="image/webp"');
+    expect(galeri).toContain("loading={buram ? 'lazy' : undefined}");
     expect(baca('portofolio.html')).toContain('decoding="async"');
   });
 });
@@ -436,6 +441,19 @@ describe('berkas untuk mesin pencari', () => {
   });
 
   it('skrip pemuat dinaikkan versinya supaya pengunjung lama mengambil berkas baru', () => {
-    expect(baca('public/sw.js')).toContain("const NAMA_CACHE = 'gspin-v19'");
+    const sw = baca('public/sw.js');
+    expect(sw).toContain("const NAMA_CACHE = 'gspin-v20'");
+    /* Daftar yang diunduh di muka harus benar-benar ada: satu path salah membuat
+       `cache.addAll` gagal dan pemasangan luring tidak menyimpan apa-apa. */
+    const daftar = [...sw.matchAll(/'(\/(?:karya|icons)\/[^']+|\/[a-z0-9.-]+\.(?:png|html|webmanifest))'/g)].map(m => m[1]);
+    expect(daftar.length).toBeGreaterThan(20);
+    for (const alamat of daftar) {
+      /* `index.html` dan `portofolio.html` ikut bundel karena dibangun dari akar proyek,
+         bukan dari `public/`; sisanya memang berkas statis yang tersimpan di sana. */
+      expect(existsSync(join(AKAR, 'public', alamat)) || existsSync(join(AKAR, alamat)), alamat).toBe(true);
+    }
+    /* WebP, bukan PNG: `<picture>` meminta WebP lebih dulu, jadi itulah yang harus luring. */
+    expect(sw).toContain("'/karya/galeri-3d.webp'");
+    expect(sw).not.toContain("'/karya/galeri-3d.png'");
   });
 });

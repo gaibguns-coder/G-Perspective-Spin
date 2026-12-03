@@ -413,6 +413,13 @@ a {
   overflow: hidden;
 }
 
+/* `<picture>` bawaannya inline; tanpa aturan ini bingkai 8/5 kehilangan anak bloknya. */
+.lp-item picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .lp-item img {
   display: block;
   width: 100%;
@@ -653,4 +660,19 @@ html:not([data-admin='1']) [data-khusus-admin] {
       }
     }
   }
+}
+
+/* ── Tangga kualitas perangkat (data-fx dari src/lib/perangkat.ts) ──────────
+   Blur 10 px di sepanjang bilah atas adalah beban terbesar halaman ini pada ponsel
+   kelas bawah, sementara latar belakangnya sudah 86% opak: tanpa blur pun teksnya
+   tetap terpisah dari isi di belakangnya. */
+:is([data-fx='hemat'], [data-fx='minimal']) .lp-topi {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Tangga paling lemah melepas kemunculan saat digulir. `backwards` membuat nilai CSS
+   biasa berlaku lagi di luar rentang, jadi kartunya tampil penuh, bukan hilang. */
+[data-fx='minimal'] :is(.lp-item, .lp-langkah ol > li) {
+  animation: none;
 }

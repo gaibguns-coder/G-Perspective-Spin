@@ -1,5 +1,9 @@
 import './portofolio.css';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
+import { pasangFx } from '@/lib/perangkat';
+
+/* Halaman ini berdiri sendiri (bukan React), jadi tangganya dipasang di sini juga. */
+pasangFx();
 
 const tahun = document.getElementById('tahun');
 if (tahun) tahun.textContent = String(new Date().getFullYear());

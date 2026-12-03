@@ -10,3 +10,4 @@ dist-ssr
 .vite
 coverage
 *.qoder.site
+audit

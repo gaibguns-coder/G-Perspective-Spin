@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { paletteColors, type ColorThemeKey } from '@/lib/theme';
+import { bacaFx } from '@/lib/perangkat';
 
 interface CorridorProps {
   theme?: 'light' | 'dark';
@@ -47,6 +48,18 @@ export function PerspectiveCorridor({
 
     const isDark = theme === 'dark';
     const { line, glow } = paletteColors(colorTheme, isDark);
+
+    /* Tangga perangkat: 'hemat' memperkecil biaya per bingkai, 'minimal' menggambar satu
+       bingkai diam dan tidak pernah menyalakan loop. Koridor hanyalah latar — tidak ada
+       interaksi yang bergantung padanya, jadi berhenti bergerak tidak merusak apa pun. */
+    const tingkat = bacaFx();
+    const sekaliSaja = tingkat === 'minimal';
+    const ketat = tingkat !== 'penuh';
+    const jumlahSinar = ketat ? NUM_RAYS / 2 : NUM_RAYS;
+    const jumlahIrisan = ketat ? NUM_SLICES / 2 : NUM_SLICES;
+    /* Bayangan kanvas adalah biaya terberat per garis, dan hasilnya hanya sapuan lembut
+       selebar 4 px yang di layar kecil tenggelam oleh gradien itu sendiri. */
+    const bayangan = ketat ? 0 : isDark ? 4 : 3;
 
     // Di latar terang garis dan glow perlu alpha supaya 56 sinar tidak menumpuk jadi blok warna.
     const toRgba = (hex: string, alpha: number) => {
@@ -99,6 +112,49 @@ export function PerspectiveCorridor({
       radialGradient.addColorStop(1, toRgba(line, pinggir));
     };
 
+    const gambar = () => {
+      const vx = width / 2;
+      const vy = height / 2;
+
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Garis perspektif dari titik hilang.
+      ctx.strokeStyle = radialGradient ?? colors.line;
+      ctx.lineWidth = 1;
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = bayangan;
+
+      const rayLength = Math.max(width, height) * 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= jumlahSinar; i++) {
+        const angle = (i / jumlahSinar) * Math.PI * 2;
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + Math.cos(angle) * rayLength, vy + Math.sin(angle) * rayLength);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Bingkai kedalaman yang bergerak ke arah penonton. Kecerahannya sengaja
+      // tetap — yang mengatur jauh-dekat hanyalah gradien di atas.
+      ctx.strokeStyle = radialGradient ?? colors.line;
+      ctx.globalAlpha = KECERAHAN_BINGKAI;
+      for (let i = 0; i < jumlahIrisan; i++) {
+        const z = ((i - zOffset + jumlahIrisan) % jumlahIrisan) / jumlahIrisan;
+        const scale = Math.pow(z, 2.2) * 1.6;
+        if (scale <= 0.001) continue;
+
+        const boxW = width * scale;
+        const boxH = height * scale;
+
+        ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      }
+      ctx.globalAlpha = 1;
+    };
+
     const render = (timestamp: number) => {
       if (!isRunning || !isVisible) return;
       rafId = requestAnimationFrame(render);
@@ -111,47 +167,8 @@ export function PerspectiveCorridor({
       const delta = Math.min(elapsed, 100);
       lastFrameTime = timestamp - (elapsed % FRAME_INTERVAL);
 
-      const vx = width / 2;
-      const vy = height / 2;
       zOffset = (zOffset + (SPEED_PER_FRAME * delta) / (1000 / 60)) % 1;
-
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = colors.bg;
-      ctx.fillRect(0, 0, width, height);
-
-      // Garis perspektif dari titik hilang.
-      ctx.strokeStyle = radialGradient ?? colors.line;
-      ctx.lineWidth = 1;
-      ctx.shadowColor = colors.glow;
-      ctx.shadowBlur = isDark ? 4 : 3;
-
-      const rayLength = Math.max(width, height) * 1.5;
-      ctx.beginPath();
-      for (let i = 0; i <= NUM_RAYS; i++) {
-        const angle = (i / NUM_RAYS) * Math.PI * 2;
-        ctx.moveTo(vx, vy);
-        ctx.lineTo(vx + Math.cos(angle) * rayLength, vy + Math.sin(angle) * rayLength);
-      }
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Bingkai kedalaman yang bergerak ke arah penonton. Kecerahannya sengaja
-      // tetap — yang mengatur jauh-dekat hanyalah gradien di atas.
-      ctx.strokeStyle = radialGradient ?? colors.line;
-      ctx.globalAlpha = KECERAHAN_BINGKAI;
-      for (let i = 0; i < NUM_SLICES; i++) {
-        const z = ((i - zOffset + NUM_SLICES) % NUM_SLICES) / NUM_SLICES;
-        const scale = Math.pow(z, 2.2) * 1.6;
-        if (scale <= 0.001) continue;
-
-        const boxW = width * scale;
-        const boxH = height * scale;
-
-        ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
-      }
-      ctx.globalAlpha = 1;
+      gambar();
     };
 
     const start = () => {
@@ -174,9 +191,28 @@ export function PerspectiveCorridor({
     });
 
     resize();
+
+    if (sekaliSaja) {
+      /* Tidak ada loop yang perlu dijeda saat tab tersembunyi, dan tidak ada
+         IntersectionObserver yang perlu dibuat: satu bingkai, lalu selesai. */
+      gambar();
+      const pasUkur = () => {
+        resize();
+        gambar();
+      };
+      const pengamatUkur = new ResizeObserver(pasUkur);
+      if (canvas.parentElement) pengamatUkur.observe(canvas.parentElement);
+      return () => pengamatUkur.disconnect();
+    }
+
     observer.observe(canvas);
 
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(() => {
+      resize();
+      /* Tanpa langkah ini, bingkai terakhir tetap memakai lebar lama sampai putaran
+         berikutnya tiba — jeda yang terlihat saat panel samping dibuka. */
+      if (!isRunning) gambar();
+    });
     if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
 
     document.addEventListener('visibilitychange', handleVisibility);

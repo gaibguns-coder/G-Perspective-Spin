@@ -1126,3 +1126,21 @@ div.ad-catat {
     }
   }
 }
+
+/* ── Tangga kualitas perangkat (data-fx dari src/lib/perangkat.ts) ───────────
+   Konsol seldom menjadi beban bagi pengunjung, tetapi pengelola yang membuka tab
+   puluhan juga pembacanya: sapuan grid yang berjalan 26 detik dan blur bilah
+   dilepas lebih dulu, sedangkan cincin putar "menyimpan" tetap utuh karena ia
+   satu-satunya penanda bahwa proses sedang berjalan. */
+:is([data-fx='hemat'], [data-fx='minimal']) :is(.ad-atas, .ad-layar) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:is([data-fx='hemat'], [data-fx='minimal']) .ad-ruang::after {
+  animation: none;
+}
+
+[data-fx='minimal'] .ad-status.is-kotor .ad-status-jarum {
+  animation: none;
+}

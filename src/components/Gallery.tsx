@@ -46,12 +46,47 @@ import {
   type SiteContent,
   type TextKey,
 } from '@/lib/settings';
-import { checkAdminAccess, daftarGambar, demoSlots, KARYA_LEBAR, KARYA_TINGGI, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
+import { checkAdminAccess, daftarGambar, demoSlots, gambarWebp, KARYA_LEBAR, KARYA_TINGGI, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { contohSlot, contohTeks } from '@/lib/contoh';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '@/lib/supabase';
 import { PERSPECTIVE_DASAR, advanceRotation, easeFaktor, radiusRing, tileOpacity } from '@/lib/motion';
 
 const awal = bacaPreferensi();
+
+/**
+ * Gambar karya dengan WebP di depan dan PNG di belakang. `<picture>` memilih
+ * berdasarkan berkas yang benar-benar ada di server: bila `tools/webp.cjs` belum
+ * dijalankan, sumber WebP 404 dan peramban memakai `src` PNG tanpa satu pun
+ * gambar rusak. Dimensi intrinsik tetap pada `<img>` supaya tata letak tidak
+ * melompat sebelum gambar tiba.
+ */
+function Karya({
+  src,
+  alt,
+  buram,
+  prioritas,
+}: {
+  src: string;
+  alt: string;
+  buram?: boolean;
+  prioritas?: 'high' | 'auto';
+}) {
+  const webp = gambarWebp(src);
+  return (
+    <picture>
+      {webp && <source type="image/webp" srcSet={webp} />}
+      <img
+        src={src}
+        alt={alt}
+        width={KARYA_LEBAR}
+        height={KARYA_TINGGI}
+        loading={buram ? 'lazy' : undefined}
+        decoding="async"
+        fetchPriority={prioritas}
+      />
+    </picture>
+  );
+}
 
 export function Gallery() {
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -521,7 +556,7 @@ export function Gallery() {
                   onClick={() => bukaKarya(item, index + 1)}
                 >
                   {item.image_url ? (
-                    <img src={item.image_url} alt={item.title} width={KARYA_LEBAR} height={KARYA_TINGGI} decoding="async" />
+                    <Karya src={item.image_url} alt={item.title} />
                   ) : (
                     <>
                       <img src={contohSlot(index + 1)} alt="" aria-hidden="true" width={KARYA_LEBAR} height={KARYA_TINGGI} decoding="async" />
@@ -679,14 +714,11 @@ export function Gallery() {
           </div>
           <div className="viewer-image">
             {gambarTerpilih.length ? (
-              <img
+              <Karya
                 key={gambarTerpilih[aktifGambar]}
                 src={gambarTerpilih[aktifGambar]}
                 alt={aktifGambar === 0 ? selected.title : `${selected.title} — detail ${aktifGambar}`}
-                width={KARYA_LEBAR}
-                height={KARYA_TINGGI}
-                decoding="async"
-                fetchPriority={aktifGambar === 0 ? 'high' : 'auto'}
+                prioritas={aktifGambar === 0 ? 'high' : 'auto'}
               />
             ) : (
               <div className="viewer-contoh">
@@ -711,7 +743,7 @@ export function Gallery() {
                     aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
                     onClick={() => setDetailAktif(i)}
                   >
-                    <img src={src} alt="" aria-hidden="true" width={KARYA_LEBAR} height={KARYA_TINGGI} loading="lazy" decoding="async" />
+                    <Karya src={src} alt="" buram />
                   </button>
                 ))}
               </div>

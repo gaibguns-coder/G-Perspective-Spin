@@ -396,7 +396,10 @@ h1 {
   text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
 }
+/* `<picture>` bawaannya inline: harus ikut membentang supaya <img> di dalamnya punya acuan. */
+.gallery-tile picture,
 .gallery-tile img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -553,7 +556,9 @@ a.settings-button:hover {
   align-items: center;
   justify-content: center;
 }
+.viewer-image picture,
 .viewer-image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -616,6 +621,7 @@ a.settings-button:hover {
     opacity 0.4s ease,
     box-shadow 0.4s ease;
 }
+.viewer-thumb picture,
 .viewer-thumb img {
   display: block;
   width: 100%;
@@ -1828,3 +1834,28 @@ a.settings-button:hover {
   }
 }
 
+
+/* ── Tangga kualitas perangkat (data-fx dari src/lib/perangkat.ts) ──────────
+   `prefers-reduced-motion` di atas hanya menjangkau pengunjung yang memintanya;
+   ponsel kelas bawah tidak meminta apa pun dan tetap menerima seluruh sapuan.
+   Yang dilepas hanyalah beban yang hasilnya tidak berubah kalau diam: kilau tak
+   berujung dan blur latar. Kincin, hover, dan gambar tetap utuh di semua tangga. */
+:is([data-fx='hemat'], [data-fx='minimal']) :is(.notice, .side-panel, .viewer-details, .panel-heading, .panel-foot, .hal-isi, .footer-tag),
+:is([data-fx='hemat'], [data-fx='minimal']) .gallery-header::after,
+:is([data-fx='hemat'], [data-fx='minimal']) .gallery-footer::before,
+/* Pita logam di depan tiap kartu: satu lapisan kompositor per kartu, dan tanpa
+   animasi ia diam pada opacity bawaannya — tampilan nyaris tidak berubah. */
+:is([data-fx='hemat'], [data-fx='minimal']) .gallery-tile::before {
+  animation: none;
+}
+
+:is([data-fx='hemat'], [data-fx='minimal']) :is(.viewer-chip, .gallery-tile.is-contoh .tile-label) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Tangga paling lemah: sisa kedip status ikut berhenti, kanvas koridor tidak
+   dipasang sama sekali (lihat PerspectiveCorridor). */
+[data-fx='minimal'] :is(.header-kedip.is-jalan, .footer-kedip) {
+  animation: none;
+}
