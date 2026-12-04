@@ -305,17 +305,25 @@ describe('ganti gambar otomatis dan bilah yang menempel', () => {
   });
 });
 
-describe('jahitan koridor dan satu layar yang meregang', () => {
+describe('bingkai logam koridor dan satu layar yang meregang', () => {
   const TSX = readFileSync(join(AKAR, 'src/components/Gallery.tsx'), 'utf8');
   const KANVAS = readFileSync(join(AKAR, 'src/components/PerspectiveCorridor.tsx'), 'utf8');
   const CSS = readFileSync(join(AKAR, 'src/styles.css'), 'utf8');
 
-  it('setiap kotak dibordir dengan tusukan jarum, bukan garis utuh', () => {
-    expect(KANVAS).toMatch(/const jahit = Math\.max\(3, sisi \* 0\.055\)/);
-    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[jahit, jahit \* 0\.8\]\)/);
-    /* Panjang tusukan mengikuti besar kotak, bukan angka tetap, kalau tidak kerapatannya
-       berubah tiap kedalaman dan kotak jauh terlihat sebagai garis penuh. */
-    expect(KANVAS).toMatch(/const sisi = Math\.min\(boxW, boxH\)/);
+  it('badan kotak digaris solid, tanpa jahitan', () => {
+    expect(KANVAS).not.toMatch(/const jahit =/);
+    /* Badan bingkai wajib digambar dengan dash tertutup: satu-satunya dash yang boleh
+       tersisa adalah sapuan kilau, itu yang membuat bilahnya terbaca solid. */
+    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[\]\);\s*\n\s*ctx\.strokeStyle = radialGradient \?\? colors\.line;\s*\n\s*ctx\.lineWidth = 1;\s*\n\s*ctx\.strokeRect\(x, y, boxW, boxH\)/);
+  });
+
+  it('sisi kena cahaya lebih terang dari sisi teduh, cahaya dari kiri atas', () => {
+    expect(KANVAS).toMatch(/const baja = isDark \? campur\(line, '#ffffff', 0\.72\) : campur\(line, '#ffffff', 0\.86\)/);
+    expect(KANVAS).toMatch(/const teduh = isDark \? campur\(line, '#000000', 0\.5\) : campur\(line, '#000000', 0\.28\)/);
+    expect(KANVAS).toMatch(/ctx\.moveTo\(x, bawah\);\s*\n\s*ctx\.lineTo\(x, y\);\s*\n\s*ctx\.lineTo\(kanan, y\);\s*\n\s*ctx\.strokeStyle = gradienBaja/);
+    expect(KANVAS).toMatch(/ctx\.moveTo\(kanan, y\);\s*\n\s*ctx\.lineTo\(kanan, bawah\);\s*\n\s*ctx\.lineTo\(x, bawah\);\s*\n\s*ctx\.strokeStyle = gradienTeduh/);
+    /* Sisi teduh adalah biaya tambahan, jadi ia hanya digambar pada perangkat penuh. */
+    expect(KANVAS).toMatch(/if \(!ketat\) \{\s*\n\s*ctx\.beginPath\(\);\s*\n\s*ctx\.moveTo\(kanan, y\)/);
   });
 
   it('siku selalu berangkat dari titik sudut kotak yang sama', () => {
@@ -328,18 +336,26 @@ describe('jahitan koridor dan satu layar yang meregang', () => {
     expect(KANVAS).toMatch(/const siku = Math\.max\(5, Math\.min\(sisi \* 0\.16, 30\)\)/);
   });
 
-  it('satu benang menyala berjalan keliling dan state garis dibersihkan', () => {
+  it('kilau berjalan sebagai satu sapuan: halo lebar lalu inti terang', () => {
     expect(KANVAS).toMatch(/const fase = \(performance\.now\(\) % LAMA_KILAU\) \/ LAMA_KILAU/);
-    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[keliling \* 0\.13, keliling\]\)/);
+    /* Panjang kilau mengikuti keliling kotak supaya sapuan jauh tidak terlihat sebagai
+       garis penuh yang melompat, dan tetap lebih panjang dari satu tusukan. */
+    expect(KANVAS).toMatch(/const kilau = Math\.max\(16, keliling \* KILAU\)/);
+    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[kilau, keliling\]\)/);
     expect(KANVAS).toMatch(/ctx\.lineDashOffset = -\(\(fase \+ i \/ jumlahIrisan\) % 1\) \* keliling/);
+    expect(KANVAS).toMatch(/ctx\.shadowBlur = 6;\s*\n\s*ctx\.globalAlpha = KECERAHAN_BINGKAI \* 0\.3;\s*\n\s*ctx\.lineWidth = 3\.5/);
+    expect(KANVAS).toMatch(/ctx\.lineWidth = 1\.6;\s*\n\s*ctx\.strokeRect\(x, y, boxW, boxH\)/);
+    /* Bayangan kanvas adalah biaya terberat: halo hanya untuk perangkat penuh. */
+    expect(KANVAS).toMatch(/if \(!ketat\) \{\s*\n\s*ctx\.shadowColor = colors\.glow;/);
     /* Dash yang tertinggal menular ke sinar pada bingkai berikutnya kalau tidak ditutup. */
     expect(KANVAS).toMatch(/ctx\.lineDashOffset = 0;\s*\n\s*ctx\.setLineDash\(\[\]\);\s*\n\s*\}\s*\n\s*ctx\.globalAlpha = 1/);
   });
 
-  it('benang dibuat dari warna garis dan ikut memudar ke tepi', () => {
-    expect(KANVAS).toMatch(/const benang = isDark \? campur\(line, '#ffffff', 0\.55\) : campur\(line, '#000000', 0\.3\)/);
-    expect(KANVAS).toMatch(/gradienBenang\.addColorStop\(mulai, toRgba\(benang, Math\.min\(1, inti \+ 0\.05\)\)\)/);
-    expect(KANVAS).toMatch(/gradienBenang\.addColorStop\(1, toRgba\(benang, pinggir\)\)/);
+  it('kedua sisi logam memakai profil pudar yang sama seperti sinar', () => {
+    expect(KANVAS).toMatch(/const buatGradien = \(warna: string, puncak: number\) => \{/);
+    expect(KANVAS).toMatch(/g\.addColorStop\(1, toRgba\(warna, pinggir\)\)/);
+    expect(KANVAS).toMatch(/gradienBaja = buatGradien\(baja, inti \+ 0\.05\)/);
+    expect(KANVAS).toMatch(/gradienTeduh = buatGradien\(teduh, inti \* 0\.62\)/);
   });
 
   it('wadah jadi kolom: kepala di atas, kaki di bawah, panggung yang meregang', () => {
