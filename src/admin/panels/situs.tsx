@@ -138,7 +138,7 @@ export function PanelMeta() {
       <Grup judul="Kartu berbagi">
         <Isian label="Judul kartu" value={i.ogTitle} onChange={ogTitle => infoBaru({ ogTitle })} />
         <Isian label="Deskripsi kartu" jenis="uraian" max={500} value={i.ogDescription} onChange={ogDescription => infoBaru({ ogDescription })} />
-        <Isian label="Gambar kartu" jenis="alamat" petunjuk="Alamat relatif, misal /og-portofolio.png." value={i.ogImage} onChange={ogImage => infoBaru({ ogImage })} />
+        <Isian label="Gambar kartu" jenis="alamat" petunjuk="Alamat relatif, misal /og-galeri.png (1200×630)." value={i.ogImage} onChange={ogImage => infoBaru({ ogImage })} />
         <Isian label="Warna bilah peramban" jenis="warna" value={i.themeColor} onChange={themeColor => infoBaru({ themeColor })} />
       </Grup>
     </div>

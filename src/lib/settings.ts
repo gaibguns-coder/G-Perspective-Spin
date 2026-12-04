@@ -385,7 +385,7 @@ export const DEFAULT_INFO: SiteInfo = {
     'Galeri gambar 3D berperspektif dengan putaran dua arah, kecepatan yang dapat diatur, dan tampilan gambar penuh.',
   ogTitle: `${BRAND} — Galeri Gambar 3D`,
   ogDescription: 'Koleksi gambar dalam gerak, dilihat dari sudut pandang baru.',
-  ogImage: '/logo.png',
+  ogImage: '/og-galeri.png',
   themeColor: '#000000',
   lang: 'id',
   // Kontak sengaja bawaan kosong: angka yang terbaca mesin cari tetap tertanam di

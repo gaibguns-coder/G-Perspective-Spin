@@ -442,11 +442,11 @@ describe('berkas untuk mesin pencari', () => {
 
   it('skrip pemuat dinaikkan versinya supaya pengunjung lama mengambil berkas baru', () => {
     const sw = baca('public/sw.js');
-    expect(sw).toContain("const NAMA_CACHE = 'gspin-v20'");
+    expect(sw).toContain("const NAMA_CACHE = 'gspin-v21'");
     /* Daftar yang diunduh di muka harus benar-benar ada: satu path salah membuat
        `cache.addAll` gagal dan pemasangan luring tidak menyimpan apa-apa. */
     const daftar = [...sw.matchAll(/'(\/(?:karya|icons)\/[^']+|\/[a-z0-9.-]+\.(?:png|html|webmanifest))'/g)].map(m => m[1]);
-    expect(daftar.length).toBeGreaterThan(20);
+    expect(daftar.length).toBeGreaterThan(18);
     for (const alamat of daftar) {
       /* `index.html` dan `portofolio.html` ikut bundel karena dibangun dari akar proyek,
          bukan dari `public/`; sisanya memang berkas statis yang tersimpan di sana. */

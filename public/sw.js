@@ -2,7 +2,7 @@
    pemasangan aplikasi (ikon sendiri di HP/desktop) dan situs tetap terbuka tanpa jaringan.
    Hanya berkas dari alamat situs ini yang disimpan; gambar dan musik dari Supabase
    selalu diambil segar agar suntingan admin langsung terlihat. */
-const NAMA_CACHE = 'gspin-v20';
+const NAMA_CACHE = 'gspin-v21';
 const INTI = [
   '/',
   '/index.html',
@@ -11,7 +11,10 @@ const INTI = [
   '/ceopusat/',
   '/manifest.webmanifest',
   '/logo.png',
-  '/og-portofolio.png',
+  /* Gambar pratinjau tautan (`og-galeri.png`, `og-portofolio.png`) sengaja TIDAK di-
+     precache: keduanya hanya disebut di `<meta>`, jadi yang mengambilnya perayap — dan
+     perayap tidak pernah memasang service worker. Memasukkan 509 kB yang tak pernah
+     diminta pengunjung hanya memperlambat pemasangan aplikasi. */
   '/favicon.png',
   /* Kartu galeri disimpan dalam WebP, bukan PNG: `<picture>` memang meminta WebP
      lebih dulu, jadi itulah yang harus ada di luring. 2,6 MB PNG jadi 310 KB WebP.

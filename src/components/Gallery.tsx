@@ -24,6 +24,7 @@ import { TampilanHalaman } from './HalamanKustom';
 import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
 import { pakaiJebakanFokus } from '@/lib/fokus';
 import { bagiKarya } from '@/lib/bagi';
+import { ogKarya, ogSitus, terapkanOg } from '@/lib/og';
 import {
   bacaPreferensi,
   blokOf,
@@ -288,6 +289,7 @@ export function Gallery() {
      `idTerbuka` diisi saat render supaya klik kartu dan hashchange tidak bertabrakan. */
   const idTerbuka = useRef<string | null>(null);
   idTerbuka.current = selected?.id ?? null;
+  const altAwal = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     function selaraskan() {
@@ -309,6 +311,27 @@ export function Gallery() {
     window.addEventListener('hashchange', selaraskan);
     return () => window.removeEventListener('hashchange', selaraskan);
   }, [items]);
+
+  /* Mesin pratinjau tautan yang menjalankan skrip membaca `og:` dari dokumen, jadi
+     alamat kartu ikut mengganti judul, cerita, gambar, dan alamat yang dibagikan.
+     Posisi dibaca dari hash, bukan dari indeks `items`, supaya tautan yang dibagikan
+     dan nilai yang ditulis selalu merujuk kartu yang sama. Bingkai contoh hanya punya
+     data-URI, jadi `ogKarya()` meninggalkan gambar bawaan untuk mereka. */
+  useEffect(() => {
+    const asal = window.location.origin;
+    const bawaan = {
+      judul: content.info.ogTitle,
+      deskripsi: content.info.ogDescription,
+      gambar: content.info.ogImage,
+      /* Keterangan gambar dibaca sekali, sebelum kartu pertama menulis: tag statis di
+         `index.html` adalah satu-satunya tempat kalimat itu ditulis oleh manusia. */
+      alt: (altAwal.current ??=
+        document.querySelector('meta[property="og:image:alt"]')?.getAttribute('content') ?? ''),
+    };
+    const posisi = selected ? posisiKarya(window.location.hash) : null;
+    const item = posisi ? items[posisi - 1] : undefined;
+    terapkanOg(posisi && item ? ogKarya(item, posisi, bawaan, asal) : ogSitus(bawaan, asal));
+  }, [selected, items, content]);
 
   /* Tab, Shift+Tab, dan fokus awal tetap di dalam layar penuh; saat ditutup fokus
      kembali ke kartu yang tadi dibuka, bukan ke bagian atas dokumen. */

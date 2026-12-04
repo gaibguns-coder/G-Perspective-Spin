@@ -160,7 +160,7 @@ describe('pengaturan teks dan menu', () => {
     expect(hasil.appearance).toEqual({ theme: 'light', colorTheme: 'synthwave' });
     expect(hasil.motion).toEqual({ ...DEFAULT_MOTION, direction: 'right', speed: 2.5, autoplay: false, pauseOnHover: false, viewAngle: 24, slotCount: 9 });
     expect(hasil.info.pageTitle).toBe('Galeri Keluarga');
-    expect(hasil.info.ogImage).toBe('/logo.png');
+    expect(hasil.info.ogImage).toBe('/og-galeri.png');
   });
 
   it('baris gerak yang baru dipangkas ke rentang aman', () => {
