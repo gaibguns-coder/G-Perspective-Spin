@@ -440,6 +440,46 @@ describe('berkas untuk mesin pencari', () => {
     expect(robots.match(/Sitemap: (\S+)/)![1]).toBe('https://g-perspective-spin-c6vh82w25x7.qoder.website/sitemap.xml');
   });
 
+  it('tanggal perubahan berasal dari berkas, bukan dari jam saat skrip jalan', () => {
+    const skrip = baca('tools/seo.cjs');
+    /* `new Date()` tanpa berkas sumber menghasilkan tanggal yang lebih baru dari isi
+       halaman; Google membaca itu sebagai kebohongan dan berhenti memakai <lastmod>. */
+    expect(skrip).not.toMatch(/const hari = new Date\(\)/);
+    expect(skrip).toContain('statSync');
+    /* <changefreq> dan <priority> diabaikan Google dan hanya memenuhi berkas. */
+    expect(sitemap).not.toContain('<changefreq>');
+    expect(sitemap).not.toContain('<priority>');
+    for (const [, tanggal] of sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
+      expect(tanggal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      /* Boleh hari ini, tidak boleh besok: tanggal di masa depan membuat seluruh
+         peta alamat dianggap tidak jujur dan diabaikan. */
+      expect(tanggal <= new Date().toISOString().slice(0, 10), tanggal).toBe(true);
+    }
+  });
+
+  it('peta alamat teks ikut ditunjuk supaya jenis berkas dikenali konsol', () => {
+    const teks = baca('public/peta-alamat.txt');
+    /* Inang Sites menyimpan .xml sebagai application/octet-stream; .txt dipetakan ke
+       text/plain sehingga satu berkas cadangan selalu bisa dibaca mesin pencari. */
+    expect(robots).toContain('Sitemap: https://g-perspective-spin-c6vh82w25x7.qoder.website/peta-alamat.txt');
+    const lok = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+    const baris = teks.split(String.fromCharCode(10)).filter(Boolean);
+    expect(baris).toEqual(lok);
+    for (const alamat of baris) expect(alamat.startsWith('https://')).toBe(true);
+  });
+
+  it('tanpa alamat kanonis halaman dianggap duplikat oleh mesin pencari', () => {
+    for (const halaman of ['index.html', 'portofolio.html']) {
+      const isi = baca(halaman);
+      const href = isi.match(/<link rel="canonical" href="([^"]+)" \/>/)?.[1];
+      expect(href, halaman).toBe(
+        halaman === 'index.html'
+          ? 'https://g-perspective-spin-c6vh82w25x7.qoder.website/'
+          : 'https://g-perspective-spin-c6vh82w25x7.qoder.website/portofolio.html',
+      );
+    }
+  });
+
   it('skrip pemuat dinaikkan versinya supaya pengunjung lama mengambil berkas baru', () => {
     const sw = baca('public/sw.js');
     expect(sw).toContain("const NAMA_CACHE = 'gspin-v21'");
