@@ -19,9 +19,27 @@ const NUM_RAYS = 56;
 const NUM_SLICES = 28;
 /** Bingkai kedalaman digambar pada kecerahan tetap; jarak diatur gradiennya saja. */
 const KECERAHAN_BINGKAI = 0.8;
+/** Satu kilau jarum berjalan keliling kotak selama ini. */
+const LAMA_KILAU = 7000;
+/** Keempat pojok kotak: [pakai sisi-x, pakai sisi-y, arah siku-x, arah siku-y]. */
+const SUDUT: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0, 0, 1, 1],
+  [1, 0, -1, 1],
+  [0, 1, 1, -1],
+  [1, 1, -1, -1],
+];
 
 const paksa = (nilai: number, bawah: number, atas: number) =>
   Number.isFinite(nilai) ? Math.min(atas, Math.max(bawah, nilai)) : bawah;
+
+/** Campur dua warna hex; dipakai untuk mencari warna benang di atas warna garis. */
+const campur = (a: string, b: string, t: number) => {
+  const baca = (hex: string) => parseInt(hex.slice(1), 16);
+  const [ar, ag, ab] = [(baca(a) >> 16) & 255, (baca(a) >> 8) & 255, baca(a) & 255];
+  const [br, bg, bb] = [(baca(b) >> 16) & 255, (baca(b) >> 8) & 255, baca(b) & 255];
+  const canais = (x: number, y: number) => Math.round(x + (y - x) * t);
+  return `#${[canais(ar, br), canais(ag, bg), canais(ab, bb)].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+};
 
 export function PerspectiveCorridor({
   theme = 'dark',
@@ -73,8 +91,13 @@ export function PerspectiveCorridor({
       line: isDark ? line : toRgba(line, 0.5),
       glow: isDark ? glow : toRgba(glow, 0.4),
     };
+    /* Benang jahitan: warna garis yang dinaikkan ke arah terang (tema gelap) atau
+       ke arah gelap (tema terang), supaya tusukan jarum terbaca sebagai bordir dan
+       bukan sebagai garis penggaris. */
+    const benang = isDark ? campur(line, '#ffffff', 0.55) : campur(line, '#000000', 0.3);
 
     let radialGradient: CanvasGradient | null = null;
+    let gradienBenang: CanvasGradient | null = null;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -110,6 +133,20 @@ export function PerspectiveCorridor({
       radialGradient.addColorStop(0, toRgba(line, inti));
       radialGradient.addColorStop(mulai, toRgba(line, inti));
       radialGradient.addColorStop(1, toRgba(line, pinggir));
+
+      /* Benang memakai profil pudar yang sama supaya jahitan jauh tetap tenggelam
+       seperti garis lain — hanya puncaknya yang lebih terang. */
+      gradienBenang = ctx.createRadialGradient(
+        width / 2,
+        height / 2,
+        2,
+        width / 2,
+        height / 2,
+        Math.max(width, height) * 0.58,
+      );
+      gradienBenang.addColorStop(0, toRgba(benang, Math.min(1, inti + 0.05)));
+      gradienBenang.addColorStop(mulai, toRgba(benang, Math.min(1, inti + 0.05)));
+      gradienBenang.addColorStop(1, toRgba(benang, pinggir));
     };
 
     const gambar = () => {
@@ -138,10 +175,12 @@ export function PerspectiveCorridor({
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Bingkai kedalaman yang bergerak ke arah penonton. Kecerahannya sengaja
-      // tetap — yang mengatur jauh-dekat hanyalah gradien di atas.
-      ctx.strokeStyle = radialGradient ?? colors.line;
+      // Bingkai kedalaman yang bergerak ke arah penonton, digambar sebagai jahitan
+      // jarum: tusukan pendek di sepanjang sisi, siku yang selalu menempel di titik
+      // sudut tiap kotak, dan satu benang lebih terang yang berjalan keliling. Itu
+      // bahasa garis yang sama dengan bilah atas dan kaki halaman.
       ctx.globalAlpha = KECERAHAN_BINGKAI;
+      const fase = (performance.now() % LAMA_KILAU) / LAMA_KILAU;
       for (let i = 0; i < jumlahIrisan; i++) {
         const z = ((i - zOffset + jumlahIrisan) % jumlahIrisan) / jumlahIrisan;
         const scale = Math.pow(z, 2.2) * 1.6;
@@ -149,8 +188,41 @@ export function PerspectiveCorridor({
 
         const boxW = width * scale;
         const boxH = height * scale;
+        const x = vx - boxW / 2;
+        const y = vy - boxH / 2;
+        const keliling = 2 * (boxW + boxH);
+        const sisi = Math.min(boxW, boxH);
 
-        ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+        // Panjang tusukan mengikuti besar kotak, jadi kerapatannya terbaca sama
+        // pada monitor lebar maupun layar ponsel.
+        const jahit = Math.max(3, sisi * 0.055);
+        ctx.strokeStyle = radialGradient ?? colors.line;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([jahit, jahit * 0.8]);
+        ctx.strokeRect(x, y, boxW, boxH);
+
+        // Siku digambar mulai dari titik sudutnya, sehingga tidak pernah meleset
+        // saat jendela diubah atau saat perangkat mengganti skala.
+        const siku = Math.max(5, Math.min(sisi * 0.16, 30));
+        ctx.setLineDash([]);
+        ctx.strokeStyle = gradienBenang ?? colors.line;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (const [kx, ky, dx, dy] of SUDUT) {
+          const px = x + (kx ? boxW : 0);
+          const py = y + (ky ? boxH : 0);
+          ctx.moveTo(px + dx * siku, py);
+          ctx.lineTo(px, py);
+          ctx.lineTo(px, py + dy * siku);
+        }
+        ctx.stroke();
+
+        // Satu tusukan menyala yang berjalan keliling kotak.
+        ctx.setLineDash([keliling * 0.13, keliling]);
+        ctx.lineDashOffset = -((fase + i / jumlahIrisan) % 1) * keliling;
+        ctx.strokeRect(x, y, boxW, boxH);
+        ctx.lineDashOffset = 0;
+        ctx.setLineDash([]);
       }
       ctx.globalAlpha = 1;
     };

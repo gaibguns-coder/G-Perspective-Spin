@@ -305,6 +305,66 @@ describe('ganti gambar otomatis dan bilah yang menempel', () => {
   });
 });
 
+describe('jahitan koridor dan satu layar yang meregang', () => {
+  const TSX = readFileSync(join(AKAR, 'src/components/Gallery.tsx'), 'utf8');
+  const KANVAS = readFileSync(join(AKAR, 'src/components/PerspectiveCorridor.tsx'), 'utf8');
+  const CSS = readFileSync(join(AKAR, 'src/styles.css'), 'utf8');
+
+  it('setiap kotak dibordir dengan tusukan jarum, bukan garis utuh', () => {
+    expect(KANVAS).toMatch(/const jahit = Math\.max\(3, sisi \* 0\.055\)/);
+    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[jahit, jahit \* 0\.8\]\)/);
+    /* Panjang tusukan mengikuti besar kotak, bukan angka tetap, kalau tidak kerapatannya
+       berubah tiap kedalaman dan kotak jauh terlihat sebagai garis penuh. */
+    expect(KANVAS).toMatch(/const sisi = Math\.min\(boxW, boxH\)/);
+  });
+
+  it('siku selalu berangkat dari titik sudut kotak yang sama', () => {
+    expect(KANVAS).toMatch(/const SUDUT: ReadonlyArray<readonly \[number, number, number, number\]>/);
+    expect(KANVAS).toMatch(/for \(const \[kx, ky, dx, dy\] of SUDUT\) \{/);
+    /* Sudut dan siku memakai x/y/boxW/boxH yang sama, jadi menempel pada segala ukuran
+       jendela — tidak ada koordinat kedua yang bisa melenceng. */
+    expect(KANVAS).toMatch(/const px = x \+ \(kx \? boxW : 0\);/);
+    expect(KANVAS).toMatch(/ctx\.moveTo\(px \+ dx \* siku, py\);\s*\n\s*ctx\.lineTo\(px, py\);\s*\n\s*ctx\.lineTo\(px, py \+ dy \* siku\)/);
+    expect(KANVAS).toMatch(/const siku = Math\.max\(5, Math\.min\(sisi \* 0\.16, 30\)\)/);
+  });
+
+  it('satu benang menyala berjalan keliling dan state garis dibersihkan', () => {
+    expect(KANVAS).toMatch(/const fase = \(performance\.now\(\) % LAMA_KILAU\) \/ LAMA_KILAU/);
+    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[keliling \* 0\.13, keliling\]\)/);
+    expect(KANVAS).toMatch(/ctx\.lineDashOffset = -\(\(fase \+ i \/ jumlahIrisan\) % 1\) \* keliling/);
+    /* Dash yang tertinggal menular ke sinar pada bingkai berikutnya kalau tidak ditutup. */
+    expect(KANVAS).toMatch(/ctx\.lineDashOffset = 0;\s*\n\s*ctx\.setLineDash\(\[\]\);\s*\n\s*\}\s*\n\s*ctx\.globalAlpha = 1/);
+  });
+
+  it('benang dibuat dari warna garis dan ikut memudar ke tepi', () => {
+    expect(KANVAS).toMatch(/const benang = isDark \? campur\(line, '#ffffff', 0\.55\) : campur\(line, '#000000', 0\.3\)/);
+    expect(KANVAS).toMatch(/gradienBenang\.addColorStop\(mulai, toRgba\(benang, Math\.min\(1, inti \+ 0\.05\)\)\)/);
+    expect(KANVAS).toMatch(/gradienBenang\.addColorStop\(1, toRgba\(benang, pinggir\)\)/);
+  });
+
+  it('wadah jadi kolom: kepala di atas, kaki di bawah, panggung yang meregang', () => {
+    expect(CSS).toMatch(/\.gallery-app \{[^}]*display: flex;\s*\n\s*flex-direction: column/);
+    /* Anak lain tetap selebar isi alaminya supaya halaman kustom yang panjang tidak dipotong. */
+    expect(CSS).toMatch(/\.gallery-app > \* \{\s*\n\s*flex: 0 0 auto/);
+    expect(CSS).toMatch(/\.scene \{[^}]*--tinggi-rancangan: 560px/);
+    expect(CSS).toMatch(/\.scene \{[^}]*flex: 1 1 var\(--tinggi-rancangan\)/);
+    expect(CSS).toMatch(/\.scene \{[^}]*height: var\(--tinggi-rancangan\)/);
+    expect(CSS).toMatch(/\.scene \{[^}]*min-height: 250px/);
+    /* Ponsel harus menimbang terhadap 390px, bukan terhadap angka desktop. */
+    expect(CSS).toMatch(/\.scene \{[^}]*--tinggi-rancangan: 390px/);
+  });
+
+  it('ring ditimbang dari tinggi panggung yang sebenarnya', () => {
+    expect(CSS).toMatch(/transform: scale\(calc\(var\(--orbit-dasar\) \* var\(--panggung, 1\) \* var\(--skala-tinggi, 1\)\)\)\s*\n\s*rotateX/);
+    expect(CSS).toMatch(/transform: scale\(calc\(var\(--orbit-dasar\) \* var\(--panggung, 1\) \* var\(--skala-tinggi, 1\)\)\)\s*\n\s*rotateY/);
+    expect(TSX).toMatch(/<section ref=\{panggung\} className="scene"/);
+    expect(TSX).toMatch(/parseFloat\(getComputedStyle\(el\)\.getPropertyValue\('--tinggi-rancangan'\)\) \|\| 560/);
+    /* Ditulis ke elemen, bukan ke state: mengubah ukuran jendela tidak boleh me-render ulang kincin. */
+    expect(TSX).toMatch(/el\.style\.setProperty\('--skala-tinggi'/);
+    expect(TSX).toMatch(/new ResizeObserver\(ukur\)/);
+  });
+});
+
 describe('perlambatan hover dan pemasangan aplikasi', () => {
   it('faktor tidak berubah tanpa delta dan bergerak bertahap ke sasaran', () => {
     expect(easeFaktor(1, FAKTOR_KURSI, 0)).toBe(1);

@@ -151,6 +151,28 @@ export function Gallery() {
   } as CSSProperties;
   const letak = (key: BlockKey) => gayaBlok(blokOf(content, key));
 
+  /** Panggung yang benar-benar terlihat, dipakai untuk menimbang besar ring. */
+  const panggung = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = panggung.current;
+    if (!el || hal !== null) return;
+    /* "Satu layar" membuat tinggi panggung berbeda dari tinggi rancangan, dan CSS
+       tidak bisa mengubah panjang menjadi angka tanpa satuan untuk scale(). Jadi
+       diukur di sini dan ditulis langsung ke elemen: mengubah jendela tidak boleh
+       memicu render ulang kincin. */
+    const ukur = () => {
+      const rancangan = parseFloat(getComputedStyle(el).getPropertyValue('--tinggi-rancangan')) || 560;
+      const skala = el.clientHeight / rancangan;
+      if (Number.isFinite(skala) && skala > 0) {
+        el.style.setProperty('--skala-tinggi', String(Math.min(1.35, Math.max(0.55, skala))));
+      }
+    };
+    ukur();
+    const pengamat = new ResizeObserver(ukur);
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+  }, [hal]);
+
   const reload = useCallback(async () => {
     if (NOT_CONFIGURED_MESSAGE) {
       setItems(demoSlots(slotRef.current));
@@ -561,7 +583,7 @@ export function Gallery() {
         <p className="notice" role="alert">{NOT_CONFIGURED_MESSAGE || loadError}</p>
       )}
 
-      <section className="scene" aria-label="Carousel gambar 3D" style={{ ...letak('scene'), ...gayaScene }}>
+      <section ref={panggung} className="scene" aria-label="Carousel gambar 3D" style={{ ...letak('scene'), ...gayaScene }}>
         {tampil('corridor') && (
           <PerspectiveCorridor
             theme={theme}

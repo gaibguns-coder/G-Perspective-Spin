@@ -131,6 +131,16 @@ textarea {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--primary) 32%, transparent) transparent;
+  /* Satu layar: kepala di paling atas, kaki di paling bawah, panggung yang
+     meregang di antaranya. Kolom flex membuat "muat satu layar" menjadi
+     aturan, bukan hasil kebetulan dari tinggi yang ditulis tangan. */
+  display: flex;
+  flex-direction: column;
+}
+/* Anak tetap selebar isi alaminya — halaman kustom yang panjang masih boleh
+   memanjang dan menggulir, hanya panggung yang punya hak meregang. */
+.gallery-app > * {
+  flex: 0 0 auto;
 }
 /* Layar penuh menutup gulir wadah; tanpa ini kincin masih bisa digeser di belakangnya
    karena penguncian `body` tidak lagi berlaku untuk wadah gulir di dalam halaman. */
@@ -183,7 +193,9 @@ textarea {
 }
 
 .gallery-intro {
-  margin: 34px auto 0;
+  /* Jeda ikut tinggi layar, supaya di laptop pendek judul tidak memakan ruang
+     panggung sementara di layar tinggi halaman tetap terasa longgar. */
+  margin: clamp(8px, 2.4dvh, 34px) auto 0;
   width: 100%;
   max-width: min(92%, 860px);
   padding: 0 16px;
@@ -238,7 +250,13 @@ h1 {
 
 /* ── Scene 3D ───────────────────────────────────────────────────────────── */
 .scene {
-  height: 560px;
+  /* Tinggi rancangan = panggung seutuhnya bila layar tidak ikut memaksa; ia
+     sekaligus jadi dasar regangan/pengerutan dan angka yang dibaca skrip untuk
+     menimbang besar ring (lihat --skala-tinggi di Gallery.tsx). */
+  --tinggi-rancangan: 560px;
+  height: var(--tinggi-rancangan);
+  flex: 1 1 var(--tinggi-rancangan);
+  min-height: 250px;
   position: relative;
   /* Kalikan kedalaman bawaan dengan nilai dari site_motion supaya ponsel tetap
      lebih dangkal daripada desktop walau admin mengubah angka yang sama. */
@@ -251,13 +269,16 @@ h1 {
   left: 50%;
   top: 46%;
   transform-style: preserve-3d;
-  /* Skala dasar per lebar layar dikalikan angka panggung dari dashboard, lalu
+  /* Skala dasar per lebar layar dikalikan angka panggung dari dashboard dan
+     perbandingan tinggi panggung sungguhan terhadap tinggi rancangan, lalu
      dimiringkan sesuai sudut lihat admin. */
   --orbit-dasar: 0.55;
-  transform: scale(calc(var(--orbit-dasar) * var(--panggung, 1))) rotateX(var(--tilik, -17deg));
+  transform: scale(calc(var(--orbit-dasar) * var(--panggung, 1) * var(--skala-tinggi, 1)))
+    rotateX(var(--tilik, -17deg));
 }
 .carousel-orbit[data-sumbu='vertical'] {
-  transform: scale(calc(var(--orbit-dasar) * var(--panggung, 1))) rotateY(var(--tilik, -17deg));
+  transform: scale(calc(var(--orbit-dasar) * var(--panggung, 1) * var(--skala-tinggi, 1)))
+    rotateY(var(--tilik, -17deg));
 }
 .carousel-ring {
   position: relative;
@@ -439,7 +460,7 @@ h1 {
 
 /* ── Kontrol putaran ────────────────────────────────────────────────────── */
 .playback {
-  margin: 18px auto 40px;
+  margin: clamp(8px, 2dvh, 18px) auto clamp(8px, 3.6dvh, 40px);
   width: min(560px, 80%);
   display: flex;
   align-items: center;
@@ -787,10 +808,13 @@ a.settings-button:hover {
     display: none;
   }
   .gallery-intro {
-    margin-top: 28px;
+    margin-top: clamp(8px, 2.4dvh, 24px);
   }
   .scene {
-    height: 390px;
+    /* Ponsel: tinggi rancangan ikut dikecilkan supaya --skala-tinggi tetap
+       mengukur terhadap angka yang benar, bukan terhadap 560px. */
+    --tinggi-rancangan: 390px;
+    min-height: 210px;
     perspective: calc(1300px * var(--perspektif, 1));
   }
   .carousel-orbit {
