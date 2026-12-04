@@ -233,6 +233,78 @@ describe('pengaturan teks dan menu', () => {
   });
 });
 
+describe('ganti gambar otomatis dan bilah yang menempel', () => {
+  const TSX = readFileSync(join(AKAR, 'src/components/Gallery.tsx'), 'utf8');
+  const CSS = readFileSync(join(AKAR, 'src/styles.css'), 'utf8');
+  const MIGRASI = readFileSync(join(AKAR, 'supabase/migrations/0018_ganti_gambar_otomatis.sql'), 'utf8');
+
+  it('bawaannya menyala dengan jeda yang masih di dalam pagar', () => {
+    expect(DEFAULT_MOTION.detailAuto).toBe(true);
+    expect(DEFAULT_MOTION.detailSec).toBeGreaterThanOrEqual(1);
+    expect(DEFAULT_MOTION.detailSec).toBeLessThanOrEqual(30);
+  });
+
+  it('kolom migrasi 0018 dibaca, dan yang belum ada jatuh ke bawaan', () => {
+    const tersimpan = gabung([], [], null, { detail_auto: false, detail_sec: 9 }, null, []);
+    expect(tersimpan.motion.detailAuto).toBe(false);
+    expect(tersimpan.motion.detailSec).toBe(9);
+    const belum = gabung([], [], null, { id: 1, speed: 1 }, null, []);
+    expect(belum.motion.detailAuto).toBe(DEFAULT_MOTION.detailAuto);
+    expect(belum.motion.detailSec).toBe(DEFAULT_MOTION.detailSec);
+  });
+
+  it('jeda liar dipangkas dan nilai bukan angka dibuang', () => {
+    expect(gabung([], [], null, { detail_sec: 400 }).motion.detailSec).toBe(30);
+    expect(gabung([], [], null, { detail_sec: 0 }).motion.detailSec).toBe(1);
+    expect(gabung([], [], null, { detail_sec: 'empat' }).motion.detailSec).toBe(DEFAULT_MOTION.detailSec);
+    expect(gabung([], [], null, { detail_auto: 'ya' }).motion.detailAuto).toBe(DEFAULT_MOTION.detailAuto);
+  });
+
+  it('migrasi idempoten dan pagarnya sama dengan angka di kode', () => {
+    expect(MIGRASI).toMatch(/add column if not exists detail_auto boolean not null default true/);
+    expect(MIGRASI).toMatch(/add column if not exists detail_sec\s+integer not null default 4/);
+    expect(MIGRASI).toMatch(/check \(detail_sec between 1 and 30\)/);
+    /* Bawaan SQL harus sama dengan bawaan aplikasi, kalau tidak, baris lama dan baru
+       terlihat berbeda padahal tidak ada yang mengubahnya. */
+    expect(MIGRASI).toMatch(new RegExp(`detail_sec\\s+integer not null default ${DEFAULT_MOTION.detailSec}`));
+  });
+
+  it('penghitungnya hidup hanya untuk kartu bergambar lebih dari satu', () => {
+    const efek = TSX.match(/const jumlah = selected \? daftarGambar\(selected\)\.length : 0;\s*if \(jumlah < 2 \|\| !m\.detailAuto\) return;[\s\S]*?\}, \[([^\]]*)\]\);/);
+    expect(efek, 'efek ganti otomatis hilang').not.toBeNull();
+    expect(efek![1]).toContain('detailAktif');
+    expect(efek![1]).toContain('m.detailAuto');
+    expect(efek![0]).toContain('m.detailSec * 1000');
+  });
+
+  it('kepala dan gambar layar penuh di luar bidang gulir, hanya bilah bawah yang bergerak', () => {
+    expect(TSX).toMatch(/className="viewer-image"[\s\S]*?<div className="viewer-bawah">/);
+    expect(CSS).toMatch(/\.viewer-bawah \{[^}]*overflow-y: auto/);
+    expect(CSS).toMatch(/\.viewer-image \{[^}]*flex: 0 1/);
+    expect(CSS).not.toMatch(/\.viewer-image \{[^}]*flex: 1;/);
+    expect(CSS).not.toMatch(/\.viewer-details \{[^}]*max-height/);
+    /* Kepala tidak boleh menyusut di bawah gambar yang tingginya diminta lebih dulu. */
+    expect(CSS).toMatch(/\.viewer-header \{[^}]*flex: 0 0 auto/);
+  });
+
+  it('bilah atas dan bawah halaman menempel pada wadah yang menggulir', () => {
+    expect(CSS).toMatch(/\.gallery-app \{[^}]*overflow-y: auto/);
+    expect(CSS).toMatch(/\.gallery-header \{[^}]*position: sticky;\s*\n\s*top: 0/);
+    expect(CSS).toMatch(/\.gallery-footer \{[^}]*position: sticky;\s*\n\s*bottom: 0/);
+    /* Latar tempel harus selebar layar: margin akan menyisakan parit tempat kartu muncul. */
+    expect(CSS).toMatch(/\.gallery-header \{[^}]*padding: 0 5%/);
+    expect(CSS).toMatch(/\.gallery-footer \{[^}]*padding: 22px 5%/);
+    expect(CSS).not.toMatch(/\.gallery-(header|footer) \{[^}]*position: relative/);
+  });
+
+  it('layar penuh mengunci gulir wadah, bukan hanya dokumen', () => {
+    expect(TSX).toMatch(/<main ref=\{ruang\}[^>]*data-viewer=\{tertutup \? 'nyala' : 'mati'\}/);
+    expect(CSS).toMatch(/\[data-viewer='nyala'\] \{\s*\n\s*overflow-y: hidden/);
+    /* Gulir wadah ikut dipulihkan saat halaman kustom dibuka, bukan window saja. */
+    expect(TSX).toMatch(/ruang\.current\.scrollTop = 0/);
+  });
+});
+
 describe('perlambatan hover dan pemasangan aplikasi', () => {
   it('faktor tidak berubah tanpa delta dan bergerak bertahap ke sasaran', () => {
     expect(easeFaktor(1, FAKTOR_KURSI, 0)).toBe(1);

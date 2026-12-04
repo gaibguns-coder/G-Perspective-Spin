@@ -123,15 +123,32 @@ textarea {
 /* ── Kerangka galeri ────────────────────────────────────────────────────── */
 .gallery-app {
   min-height: 100svh;
+  height: 100dvh;
   background: var(--background);
-  overflow: hidden;
+  /* Wadah ini yang menggulir, bukan dokumen: bilah atas dan bawah menempel di
+     tepinya sehingga hanya panggung, kontrol, dan isi halaman yang bergerak. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--primary) 32%, transparent) transparent;
+}
+/* Layar penuh menutup gulir wadah; tanpa ini kincin masih bisa digeser di belakangnya
+   karena penguncian `body` tidak lagi berlaku untuk wadah gulir di dalam halaman. */
+[data-viewer='nyala'] {
+  overflow-y: hidden;
 }
 .gallery-header {
   height: 90px;
-  margin: 0 5%;
+  /* Padding, bukan margin: latar tempel harus menutup lebar penuh supaya kartu yang
+     naik di belakangnya tidak muncul di parit kiri-kanan bilah. */
+  padding: 0 5%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 14;
+  background: var(--background);
 }
 .brand {
   display: flex;
@@ -491,13 +508,16 @@ h1 {
 }
 
 .gallery-footer {
-  margin: 0 5%;
-  padding: 22px 0;
+  padding: 22px 5%;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 10px;
   color: var(--muted-foreground);
+  position: sticky;
+  bottom: 0;
+  z-index: 14;
+  background: var(--background);
 }
 .settings-button {
   opacity: 0.6;
@@ -530,11 +550,14 @@ a.settings-button:hover {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  overflow: hidden;
 }
 .viewer-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* Kepala tidak ikut bergerak: tingginya tetap dan ia tidak pernah menyusut. */
+  flex: 0 0 auto;
 }
 /* Tombol berbagi dan tutup berdampingan; di antaranya sitasi hasil salin. */
 .viewer-aksi {
@@ -550,11 +573,25 @@ a.settings-button:hover {
   text-align: right;
 }
 .viewer-image {
-  min-height: 0;
-  flex: 1;
+  /* Bingkai gambar diminta lebih dulu, sisanya untuk bilah bawah. Gambar di dalamnya
+     tetap utuh karena object-fit: contain, jadi tidak pernah terpotong. */
+  flex: 0 1 52svh;
+  min-height: 24svh;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* Bidang gulir di bawah gambar: thumbnail, judul, dan cerita bergerak di sini
+   sementara kepala dan gambar di atasnya tetap diam. */
+.viewer-bawah {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--primary) 32%, transparent) transparent;
 }
 .viewer-image picture,
 .viewer-image img {
@@ -653,12 +690,10 @@ a.settings-button:hover {
   padding: 0 6px;
 }
 .viewer-details {
-  /* Pemisah digambar sebagai latar: elemen ini punya max-height + overflow, jadi
-     pseudo-elemen yang menempel di tepi akan terpotong oleh bidang gulungnya. */
+  /* Pemisah tetap digambar sebagai latar, bukan border: di dalam bidang gulir,
+     pseudo-elemen yang menempel di tepi rawan terpotong oleh bidang itu sendiri. */
   border-top: 0;
   padding-top: 20px;
-  max-height: 25svh;
-  overflow: auto;
   background-image: var(--nyala-kilau), var(--nyala-tiris-atas), var(--nyala-sorot-atas), var(--nyala-mendatar), var(--nyala-bayang);
   background-repeat: no-repeat;
   background-size:
@@ -1459,9 +1494,8 @@ a.settings-button:hover {
   opacity: 0.55;
 }
 
-.gallery-header {
-  position: relative;
-}
+/* Kepala sudah menempel (sticky) di aturan dasar, jadi tidak perlu diposisikan ulang
+   di sini; garis kilau di bawahnya cukup menempel pada bidang bilah yang lebar penuh. */
 .gallery-header::after {
   content: '';
   position: absolute;
@@ -1655,7 +1689,6 @@ a.settings-button:hover {
 }
 
 .gallery-footer {
-  position: relative;
   gap: 18px;
 }
 .gallery-footer::before {
@@ -1739,10 +1772,10 @@ a.settings-button:hover {
      boleh ikut menyesarkan baris kanan kepala — tombol pengaturan sampai
      terlempar keluar layar — jadi ia dikeluarkan dari baris dan dibuat selebar
      kepala persis di bawahnya: satu lajur yang bisa digeser. `.gallery-header`
-     sudah `position: relative`, dan celah antara dasar kepala dengan teks intro
-     cukup untuk satu baris. Tempatnya wajib di sini: aturan `.header-nav`
-     bawaan tertulis lebih akhir daripada blok responsif lama, sehingga bobot
-     yang sama kalah urutan. */
+     sudah bertetapan (`position: sticky`), dan celah antara dasar kepala
+     dengan teks intro cukup untuk satu baris. Tempatnya wajib di sini: aturan
+     `.header-nav` bawaan tertulis lebih akhir daripada blok responsif lama,
+     sehingga bobot yang sama kalah urutan. */
   .header-link {
     font-size: 10px;
   }
@@ -1781,7 +1814,7 @@ a.settings-button:hover {
    penuh 9px (diukur pada rilis), jadi margin samping longgar sedikit. */
 @media (max-width: 380px) {
   .gallery-header {
-    margin: 0 3%;
+    padding: 0 3%;
   }
 }
 

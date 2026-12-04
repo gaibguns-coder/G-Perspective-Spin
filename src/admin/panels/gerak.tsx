@@ -133,6 +133,22 @@ export function PanelGerak() {
               <Sakelar checked={m.autoplay} onChange={autoplay => gerakBaru({ autoplay })} label="Langsung berputar" />
             </Baris>
           </Grup>
+
+          <Grup judul="Layar penuh" petunjuk="Kartu yang dibuka punya gambar utama plus gambar detail; atur pergantian sendiri di sini.">
+            <Baris label="Ganti gambar otomatis" petunjuk="Bila dimatikan, gambar hanya berpindah lewat panah atau thumbnail.">
+              <Sakelar checked={m.detailAuto} onChange={detailAuto => gerakBaru({ detailAuto })} label="Ganti gambar otomatis" />
+            </Baris>
+            <Geser
+              label="Jeda berganti gambar"
+              petunjuk="Hanya berlaku bila ganti otomatis menyala dan kartunya punya lebih dari satu gambar."
+              min={1}
+              max={30}
+              value={m.detailSec}
+              bawaan={DEFAULT_MOTION.detailSec}
+              satuan="s"
+              onChange={detailSec => gerakBaru({ detailSec })}
+            />
+          </Grup>
         </div>
 
         <div>

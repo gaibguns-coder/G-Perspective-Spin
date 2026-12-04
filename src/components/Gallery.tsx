@@ -111,12 +111,17 @@ export function Gallery() {
   const [hal, setHal] = useState<string | null>(() => slugDariAlamat());
   /** Wadah layar penuh: sasaran jebakan fokus, dan elemen yang diberi nama transisi. */
   const layar = useRef<HTMLElement>(null);
+  /** Wadah halaman: sejak bilah atas/bawah menempel, inilah elemen yang menggulir. */
+  const ruang = useRef<HTMLElement>(null);
   /** Dibacakan penggabungan fokus dan ditampilkan sebaris di kepala layar penuh. */
   const [statusBagi, setStatusBagi] = useState('');
 
   useEffect(() => {
     const onHash = () => {
       setHal(slugDariAlamat());
+      /* Halaman kustom dimulai dari atas. Yang bergerak sekarang adalah wadah halaman,
+         bukan dokumen, jadi gulirnya dipulihkan di sana juga. */
+      if (ruang.current) ruang.current.scrollTop = 0;
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHash);
@@ -351,6 +356,17 @@ export function Gallery() {
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
 
+  /* Layar penuh mengganti gambarnya sendiri selama kartunya punya lebih dari satu
+     gambar dan sakelar "Ganti gambar otomatis" di panel Gerak menyala. `detailAktif`
+     ikut menjadi dependensi: setiap kali pengunjung memindah gambar sendiri, hitungan
+     detiknya dimulai dari nol lagi, bukan langsung melompati gambar setelahnya. */
+  useEffect(() => {
+    const jumlah = selected ? daftarGambar(selected).length : 0;
+    if (jumlah < 2 || !m.detailAuto) return;
+    const id = window.setTimeout(() => setDetailAktif(i => (i + 1) % jumlah), m.detailSec * 1000);
+    return () => window.clearTimeout(id);
+  }, [selected, detailAktif, m.detailAuto, m.detailSec]);
+
   useEffect(() => {
     document.body.style.overflow = tertutup ? 'hidden' : '';
     return () => {
@@ -455,7 +471,7 @@ export function Gallery() {
   }
 
   return (
-    <main className="gallery-app" data-hud={tampil('hud') ? 'nyala' : 'mati'}>
+    <main ref={ruang} className="gallery-app" data-hud={tampil('hud') ? 'nyala' : 'mati'} data-viewer={tertutup ? 'nyala' : 'mati'}>
       {/* Rel merek di tepi kiri; sudut, mistar, dan garis kecil lain sengaja tidak
           lagi digambar karena latar sekarang polos dan panggung harus bersih. */}
       <div className="gallery-bingkai" aria-hidden="true">
@@ -753,49 +769,53 @@ export function Gallery() {
             )}
           </div>
 
-          {/* Strip detail hanya muncul bila barisnya punya gambar kedua dan seterusnya. */}
-          {gambarTerpilih.length > 1 && (
-            <div className="viewer-strip">
-              <div className="viewer-thumbs" role="group" aria-label={`Pilih gambar ${judulKartu(selected)}`}>
-                {gambarTerpilih.map((src, i) => (
-                  <button
-                    key={src}
-                    type="button"
-                    className="viewer-thumb"
-                    aria-current={i === aktifGambar ? 'true' : undefined}
-                    aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
-                    onClick={() => setDetailAktif(i)}
-                  >
-                    <Karya src={src} alt="" buram />
-                  </button>
-                ))}
+          {/* Bilah bawah: satu bidang gulir tempat thumbnail, judul, dan cerita bergerak
+              sementara kepala dan gambar di atasnya tetap diam. */}
+          <div className="viewer-bawah">
+            {/* Strip detail hanya muncul bila barisnya punya gambar kedua dan seterusnya. */}
+            {gambarTerpilih.length > 1 && (
+              <div className="viewer-strip">
+                <div className="viewer-thumbs" role="group" aria-label={`Pilih gambar ${judulKartu(selected)}`}>
+                  {gambarTerpilih.map((src, i) => (
+                    <button
+                      key={src}
+                      type="button"
+                      className="viewer-thumb"
+                      aria-current={i === aktifGambar ? 'true' : undefined}
+                      aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
+                      onClick={() => setDetailAktif(i)}
+                    >
+                      <Karya src={src} alt="" buram />
+                    </button>
+                  ))}
+                </div>
+                <span className="viewer-nomor">
+                  <Button variant="ghost" size="icon" aria-label="Gambar sebelumnya" onClick={() => geserGambar(-1)}>
+                    <ArrowLeft />
+                  </Button>
+                  <em>{aktifGambar + 1} / {gambarTerpilih.length}</em>
+                  <Button variant="ghost" size="icon" aria-label="Gambar berikutnya" onClick={() => geserGambar(1)}>
+                    <ArrowRight />
+                  </Button>
+                </span>
               </div>
-              <span className="viewer-nomor">
-                <Button variant="ghost" size="icon" aria-label="Gambar sebelumnya" onClick={() => geserGambar(-1)}>
-                  <ArrowLeft />
-                </Button>
-                <em>{aktifGambar + 1} / {gambarTerpilih.length}</em>
-                <Button variant="ghost" size="icon" aria-label="Gambar berikutnya" onClick={() => geserGambar(1)}>
-                  <ArrowRight />
-                </Button>
-              </span>
+            )}
+            <div className="viewer-details">
+              {tautanTerpilih ? (
+                <h2>
+                  {/* Tab baru: putaran galeri dan posisi kartu tidak boleh hilang karena melihat situs karya. */}
+                  <a href={tautanTerpilih} target="_blank" rel="noopener noreferrer">
+                    {judulKartu(selected)}
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                  </a>
+                </h2>
+              ) : (
+                <h2>{judulKartu(selected)}</h2>
+              )}
+              {(ceritaTerpilih || ada('tileNoDesc')) && (
+                <p style={ceritaTerpilih ? undefined : gaya('tileNoDesc')}>{ceritaTerpilih || isi('tileNoDesc')}</p>
+              )}
             </div>
-          )}
-          <div className="viewer-details">
-            {tautanTerpilih ? (
-              <h2>
-                {/* Tab baru: putaran galeri dan posisi kartu tidak boleh hilang karena melihat situs karya. */}
-                <a href={tautanTerpilih} target="_blank" rel="noopener noreferrer">
-                  {judulKartu(selected)}
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                </a>
-              </h2>
-            ) : (
-              <h2>{judulKartu(selected)}</h2>
-            )}
-            {(ceritaTerpilih || ada('tileNoDesc')) && (
-              <p style={ceritaTerpilih ? undefined : gaya('tileNoDesc')}>{ceritaTerpilih || isi('tileNoDesc')}</p>
-            )}
           </div>
         </section>
       )}

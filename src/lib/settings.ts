@@ -206,6 +206,10 @@ export interface Motion {
   corridorFadePct: number;
   /** Terang garis koridor sisa di tepi layar, dalam persen. 0 berarti hilang. */
   corridorEdgePct: number;
+  /** Gambar di layar penuh berganti sendiri mengikuti `detailSec`. */
+  detailAuto: boolean;
+  /** Jeda ganti gambar otomatis di layar penuh, dalam detik. */
+  detailSec: number;
 }
 
 /** Geometri satu bagian halaman; menyala/matinya tetap berada di site_menus. */
@@ -363,6 +367,8 @@ export const DEFAULT_MOTION: Motion = {
   corridorCorePct: 95,
   corridorFadePct: 55,
   corridorEdgePct: 14,
+  detailAuto: true,
+  detailSec: 4,
 };
 
 const blok = (label: string, hint: string): Block => ({ label, hint, x: 0, y: 0, scale: 1, z: 0 });
@@ -583,6 +589,8 @@ export function gabung(
   hasil.motion.corridorCorePct = angka(motion?.corridor_core_pct, 20, 100, DEFAULT_MOTION.corridorCorePct);
   hasil.motion.corridorFadePct = angka(motion?.corridor_fade_pct, 0, 100, DEFAULT_MOTION.corridorFadePct);
   hasil.motion.corridorEdgePct = angka(motion?.corridor_edge_pct, 0, 100, DEFAULT_MOTION.corridorEdgePct);
+  hasil.motion.detailAuto = bool(motion?.detail_auto, DEFAULT_MOTION.detailAuto);
+  hasil.motion.detailSec = angka(motion?.detail_sec, 1, 30, DEFAULT_MOTION.detailSec);
 
   const urutanBlok: BlockKey[] = [];
   for (const row of Array.isArray(blockRows) ? (blockRows as Record<string, unknown>[]) : []) {
@@ -746,6 +754,22 @@ export async function saveContent(next: SiteContent): Promise<void> {
             corridor_core_pct: next.motion.corridorCorePct,
             corridor_fade_pct: next.motion.corridorFadePct,
             corridor_edge_pct: next.motion.corridorEdgePct,
+            updated_at: waktu,
+          },
+          { onConflict: 'id' },
+        ),
+    ],
+    [
+      // Sama seperti `koridor`: kolom ganti-otomatis punya batch sendiri supaya
+      // migrasi 0018 yang belum dijalankan hanya menggagalkan label "otomatis".
+      'otomatis',
+      supabase
+        .from('site_motion')
+        .upsert(
+          {
+            id: 1,
+            detail_auto: next.motion.detailAuto,
+            detail_sec: next.motion.detailSec,
             updated_at: waktu,
           },
           { onConflict: 'id' },
