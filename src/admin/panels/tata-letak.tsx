@@ -11,7 +11,7 @@ const KANVAS: Record<BlockKey, { x: number; y: number; w: number; h: number; cat
   intro: { x: 6, y: 12, w: 58, h: 11, catatan: 'kiri atas panggung' },
   scene: { x: 8, y: 25, w: 84, h: 41, catatan: 'carousel + koridor' },
   status: { x: 10, y: 67, w: 80, h: 4, catatan: 'garis di dasar panggung' },
-  playback: { x: 26, y: 75, w: 48, h: 10, catatan: 'bawah panggung' },
+  playback: { x: 84, y: 62, w: 11, h: 31, catatan: 'bilah kanan, dasar di garis kaki' },
   music: { x: 2, y: 80, w: 24, h: 15, catatan: 'melayang kiri bawah' },
   sidePanel: { x: 82, y: 11, w: 16, h: 9, catatan: 'melayang kanan atas' },
   footer: { x: 2, y: 92, w: 96, h: 5, catatan: 'melebar di dasar' },

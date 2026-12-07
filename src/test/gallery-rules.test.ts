@@ -381,6 +381,81 @@ describe('bingkai logam koridor dan satu layar yang meregang', () => {
   });
 });
 
+describe('bilah kontrol sisi yang menempel di garis kaki', () => {
+  const TSX = readFileSync(join(AKAR, 'src/components/Gallery.tsx'), 'utf8');
+  const CSS = readFileSync(join(AKAR, 'src/styles.css'), 'utf8');
+  const SET = readFileSync(join(AKAR, 'src/lib/settings.ts'), 'utf8');
+
+  /* Dasar bilah diukur dari kaki yang sebenarnya, bukan angka yang ditulis tangan:
+     teks kaki, ukuran font, dan tombol pengelola semua mengubah tingginya. */
+  it('tinggi kaki diukur, bukan ditebak', () => {
+    expect(TSX).toMatch(/<footer ref=\{kaki\} className="gallery-footer"/);
+    expect(TSX).toMatch(/wadah\.style\.setProperty\('--tinggi-kaki', `\$\{el\.offsetHeight\}px`\)/);
+    expect(TSX).toMatch(/const ukur = \(\) => wadah\.style\.setProperty\('--tinggi-kaki'/);
+    expect(TSX).toMatch(/pengamat\.observe\(el\)/);
+    /* Kaki bisa disembunyikan admin: tanpa nol, bilah menggantung di tempat salah. */
+    expect(TSX).toMatch(/if \(!el\) \{\s*\n\s*wadah\.style\.setProperty\('--tinggi-kaki', '0px'\)/);
+    expect(CSS).toMatch(/\.gallery-app \{[^}]*--tinggi-kaki: 0px/);
+  });
+
+  it('bilah dipaku ke tepi kanan dengan dasar tepat di garis kaki', () => {
+    expect(CSS).toMatch(/\.kontrol \{[^}]*position: fixed/);
+    expect(CSS).toMatch(/\.kontrol \{[^}]*bottom: calc\(var\(--tinggi-kaki\) - var\(--kaki-garis\) \+ 1px\)/);
+    /* z-index di atas kaki tempel (14) supaya bilahnya terbaca duduk di atas garis. */
+    expect(CSS).toMatch(/\.kontrol \{[^}]*z-index: 15/);
+    expect(CSS).toMatch(/\.gallery-app \{[^}]*--kaki-garis: 22px/);
+  });
+
+  it('kelompok kontrol ditumpuk vertikal dan tidak lagi mengalir di kolom', () => {
+    expect(CSS).toMatch(/\.playback \{[^}]*flex-direction: column/);
+    expect(CSS).toMatch(/\.playback \{[^}]*width: var\(--lebar-kontrol\)/);
+    expect(CSS).toMatch(/\.playback \{[^}]*margin: 0/);
+    /* Sisa geometri lama harus benar-benar hilang, kalau tidak ia menang atas aturan baru. */
+    expect(CSS).not.toMatch(/\.playback \{[^}]*margin: 20px auto/);
+    expect(CSS).not.toMatch(/\.playback \{[^}]*width: min\(560px/);
+    /* Pembatas antar kelompok ikut berbaring, bukan berdiri. */
+    expect(CSS).toMatch(/\.control-divider \{[^}]*width: 100%;\s*\n\s*height: 1\.5px/);
+    expect(CSS).not.toMatch(/\.control-divider \{[^}]*height: 26px/);
+  });
+
+  it('tuas show/hide melaporkan dirinya ke pembaca layar', () => {
+    expect(TSX).toMatch(/className="kontrol-tutup"/);
+    expect(TSX).toMatch(/aria-expanded=\{kontrolBuka\}\s*\n\s*aria-controls="kontrol-sisi"/);
+    expect(TSX).toMatch(/id="kontrol-sisi" className="playback"[^>]*inert=\{!kontrolBuka\}/);
+    /* `inert` menutup fokus KESELURUHAN bilah saat disembunyikan, bukan hanya tampilannya. */
+    expect(TSX).toMatch(/<div className="kontrol" data-buka=\{kontrolBuka \? 'buka' : 'tutup'\}>/);
+  });
+
+  it('animasi buka/tutup duduk di pembungkus, bukan di panel yang digeser admin', () => {
+    /* `letak()` menulis transform inline ke .playback; kalau animasi juga di sana,
+       ia kalah dan bilahnya diam total di ponsel maupun desktop. */
+    expect(TSX).toMatch(/className="playback"[^>]*style=\{letak\('playback'\)\}/);
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \{\s*\n\s*transform: translateX\(calc\(var\(--lebar-kontrol\) \+ var\(--celah-kontrol\)\)\)/);
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \.kontrol-tutup \{\s*\n\s*transform: translateX\(calc\(-1 \* \(var\(--lebar-kontrol\) \+ var\(--celah-kontrol\)\)\)\)/);
+    expect(CSS).not.toMatch(/\.playback\[data-buka='tutup'\]/);
+  });
+
+  it('pilihan pengunjung per perangkat disimpan, bukan di server', () => {
+    expect(SET).toMatch(/kontrolSisi\?: boolean/);
+    expect(TSX).toMatch(/useState\(awal\.kontrolSisi \?\? true\)/);
+    expect(TSX).toMatch(/simpanPreferensi\(\{ kontrolSisi: aktif \}\)/);
+  });
+
+  it('isi panggung diberi jarak dari bilah dan petunjuk ikut pindah', () => {
+    expect(TSX).toMatch(/<main ref=\{ruang\}[^>]*data-kontrol=\{kontrolBuka \? 'buka' : 'tutup'\}/);
+    expect(CSS).toMatch(/\[data-kontrol='buka'\] \.scene-bottom \{[^}]*calc\(8% \+ var\(--lebar-kontrol\) \+ var\(--lebar-tuas\)/);
+    expect(CSS).toMatch(/\[data-kontrol='buka'\] \.stage-petunjuk \{\s*\n\s*right: auto;\s*\n\s*left: 3%/);
+  });
+
+  it('di ponsel bilah disempitkan tanpa meninggalkan geometri lama', () => {
+    const ponsel = CSS.slice(CSS.indexOf('@media (max-width: 640px)'));
+    expect(ponsel).toMatch(/--lebar-kontrol: 104px/);
+    expect(ponsel).toMatch(/--lebar-tuas: 26px/);
+    expect(CSS).not.toMatch(/\.speed-control \{[^}]*width: 104px/);
+    expect(CSS).not.toMatch(/\.playback \{[^}]*margin-top: 12px/);
+  });
+});
+
 describe('perlambatan hover dan pemasangan aplikasi', () => {
   it('faktor tidak berubah tanpa delta dan bergerak bertahap ke sasaran', () => {
     expect(easeFaktor(1, FAKTOR_KURSI, 0)).toBe(1);

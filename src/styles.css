@@ -136,6 +136,13 @@ textarea {
      aturan, bukan hasil kebetulan dari tinggi yang ditulis tangan. */
   display: flex;
   flex-direction: column;
+  /* Ukuran bilah kontrol sisi. Tingginya kaki diisi oleh ResizeObserver di
+     Gallery.tsx — ditulis tangan berarti salah begitu admin mengubah teks kaki. */
+  --tinggi-kaki: 0px;
+  --kaki-garis: 22px;
+  --lebar-kontrol: 132px;
+  --lebar-tuas: 30px;
+  --celah-kontrol: 8px;
 }
 /* Anak tetap selebar isi alaminya — halaman kustom yang panjang masih boleh
    memanjang dan menggulir, hanya panggung yang punya hak meregang. */
@@ -458,15 +465,70 @@ h1 {
   align-items: center;
 }
 
-/* ── Kontrol putaran ────────────────────────────────────────────────────── */
-.playback {
-  margin: clamp(8px, 2dvh, 18px) auto clamp(8px, 3.6dvh, 40px);
-  width: min(560px, 80%);
+/* ── Bilah kontrol sisi ─────────────────────────────────────────────────────
+   Panel putaran tidak lagi melayang di tengah kolom: ia dipaku ke tepi kanan dan
+   dasar bilahnya jatuh tepat pada garis bercahaya kaki halaman. Karena posisinya
+   tetap (bukan mengalir), tingginya tidak mengambil ruang panggung lagi. */
+.kontrol {
+  position: fixed;
+  right: 5%;
+  /* 1px terakhir: garis kaki digambar 1,5px, jadi tepi bilah ditutup rata di atasnya. */
+  bottom: calc(var(--tinggi-kaki) - var(--kaki-garis) + 1px);
+  z-index: 15;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  opacity: 0.35;
+  align-items: flex-end;
+  gap: var(--celah-kontrol);
+  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Ditutup = bilahnya meluncur keluar, tuasnya tinggal di tempat. Dua transform
+   berlawanan memakai variabel yang sama, jadi tidak ada angka yang bisa geser. */
+.kontrol[data-buka='tutup'] {
+  transform: translateX(calc(var(--lebar-kontrol) + var(--celah-kontrol)));
+}
+.kontrol[data-buka='tutup'] .kontrol-tutup {
+  transform: translateX(calc(-1 * (var(--lebar-kontrol) + var(--celah-kontrol))));
+}
+.kontrol[data-buka='tutup'] .playback {
+  opacity: 0;
+}
+.kontrol-tutup {
+  width: var(--lebar-tuas);
+  height: 46px;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--primary) 26%, var(--border));
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: color-mix(in srgb, var(--card) 48%, transparent);
+  color: var(--muted-foreground);
+  opacity: 0.72;
+  transition:
+    opacity 0.4s ease,
+    color 0.25s ease,
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.kontrol-tutup:hover,
+.kontrol-tutup:focus-visible {
+  opacity: 1;
+  color: var(--primary);
+}
+/* Petunjuk "gerakkan kursor" menempati sudut yang sekarang diisi bilah, jadi ia
+   pindah ke kiri selama bilah terbuka; informasinya tetap ada, hanya duduknya bergeser. */
+[data-kontrol='buka'] .stage-petunjuk {
+  right: auto;
+  left: 3%;
+}
+[data-kontrol='buka'] .scene-bottom {
+  right: calc(8% + var(--lebar-kontrol) + var(--lebar-tuas) + var(--celah-kontrol));
+}
+
+.playback {
+  width: var(--lebar-kontrol);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  opacity: 0.72;
   transition: opacity 0.55s ease;
 }
 .playback:hover,
@@ -488,7 +550,8 @@ h1 {
   border-radius: 5px;
 }
 .direction-buttons button {
-  width: 32px;
+  flex: 1 1 0;
+  min-width: 32px;
   height: 32px;
 }
 .direction-buttons svg {
@@ -499,14 +562,15 @@ h1 {
   background: var(--secondary);
   color: var(--primary);
 }
+/* Kelompok ditumpuk vertikal, jadi pembatasnya ikut berbaring. */
 .control-divider {
-  width: 1.5px;
-  height: 30px;
-  background: var(--nyala-tegak);
+  width: 100%;
+  height: 1.5px;
+  background: var(--nyala-mendatar);
   box-shadow: 0 0 12px 1px var(--nyala-halo);
 }
 .speed-control {
-  width: 150px;
+  width: 100%;
 }
 .speed-heading {
   display: flex;
@@ -517,8 +581,8 @@ h1 {
   color: var(--foreground);
 }
 .pause-control {
-  width: 36px;
-  height: 36px;
+  width: 100%;
+  height: 34px;
   border-radius: 8px;
   background: var(--primary);
   color: var(--primary-foreground);
@@ -821,15 +885,25 @@ a.settings-button:hover {
     --orbit-dasar: 0.29;
     top: 46%;
   }
+  /* Bilah kontrol di ponsel: rail-nya disempitkan supaya kincin tetap punya
+     lapangan, dan label kelompok dihapus karena ruangnya lebih berharga. */
+  .gallery-app {
+    --lebar-kontrol: 104px;
+    --lebar-tuas: 26px;
+    --celah-kontrol: 6px;
+    --kaki-garis: 20px;
+  }
+  .kontrol {
+    right: 3.5%;
+  }
   .playback {
-    gap: 10px;
-    margin-top: 12px;
+    gap: 8px;
   }
-  .speed-control {
-    width: 104px;
+  .speed-heading {
+    justify-content: center;
   }
-  .control-divider {
-    height: 26px;
+  .speed-heading .control-label {
+    display: none;
   }
   .gallery-footer {
     font-size: 9px;
@@ -1665,15 +1739,13 @@ a.settings-button:hover {
   box-shadow: 0 0 16px -4px var(--card-glow);
 }
 
-/* Panel kontrol ikut memakai bahasa sudut yang sama. */
+/* Panel kontrol ikut memakai bahasa sudut yang sama. Hanya kulitnya di sini:
+   lebar dan tempat bilah tinggal di blok `.kontrol`/`.playback` di atas. */
 .playback {
   position: relative;
-  margin: 20px auto 34px;
-  width: min(560px, 80%);
-  padding: 9px 14px;
+  padding: 12px 12px 13px;
   border: 1px solid color-mix(in oklab, var(--primary) 26%, var(--border));
   background: color-mix(in srgb, var(--card) 48%, transparent);
-  opacity: 0.72;
   border-radius: 10px;
   box-shadow: 0 18px 44px -34px var(--card-glow);
   transition:
@@ -1855,6 +1927,7 @@ a.settings-button:hover {
 .panel-steps,
 .toggle-bar,
 .scene-kosong-tautan,
+.kontrol-tutup,
 .playback {
   border-top-color: var(--logam-net-atas);
   border-left-color: var(--logam-net-kiri);
@@ -1863,7 +1936,7 @@ a.settings-button:hover {
 }
 /* Pil dan tombol di bilah HUD ikut dibaca logam lewat chamfer tipis. Bobotnya
    sengaja nol (`:where`) supaya `shadow-*` dan cincin fokus Tailwind tidak kalah. */
-:where(.gallery-header, .playback, .viewer-header, .panel-heading) :is(button, a) {
+:where(.gallery-header, .kontrol, .playback, .viewer-header, .panel-heading) :is(button, a) {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--logam-terang) 30%, transparent),
     inset 0 -1px 0 color-mix(in srgb, black 35%, transparent);

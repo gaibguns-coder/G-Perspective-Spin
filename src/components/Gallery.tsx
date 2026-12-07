@@ -8,6 +8,8 @@ import {
   ImageIcon,
   Images,
   Move3d,
+  PanelRightClose,
+  PanelRightOpen,
   Pause,
   Play,
   Settings,
@@ -100,6 +102,8 @@ export function Gallery() {
   /* Bawaan kincin berputar sendiri sejak 2 Desember 2026; tombol Jeda menyimpan pilihan itu
      per perangkat, jadi `prefers-reduced-motion` tidak lagi memutus keputusannya. */
   const [playing, setPlaying] = useState(awal.autoplay ?? true);
+  /* Bilah kontrol sisi: pilihan per perangkat, sama seperti arah dan kecepatan. */
+  const [kontrolBuka, setKontrolBuka] = useState(awal.kontrolSisi ?? true);
   const [hovering, setHovering] = useState(false);
   const [selected, setSelected] = useState<GalleryItem | null>(null);
   /** 0 = gambar utama, 1.. = kolom detail_urls; selalu direset saat kartu lain dibuka. */
@@ -412,6 +416,25 @@ export function Gallery() {
   const ada = (key: TextKey) => teks(key).visible;
   const isi = (key: TextKey) => teks(key).text;
 
+  /* Tinggi kaki diukur, bukan ditulis tangan: dasar bilah kontrol harus jatuh tepat
+     pada garis bercahayanya walaupun admin mengubah teks atau ukuran huruf kaki. */
+  const kaki = useRef<HTMLElement>(null);
+  const kakiTerlihat = tampil('footer');
+  useEffect(() => {
+    const wadah = ruang.current;
+    if (!wadah) return;
+    const el = kaki.current;
+    if (!el) {
+      wadah.style.setProperty('--tinggi-kaki', '0px');
+      return;
+    }
+    const ukur = () => wadah.style.setProperty('--tinggi-kaki', `${el.offsetHeight}px`);
+    ukur();
+    const pengamat = new ResizeObserver(ukur);
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+  }, [kakiTerlihat]);
+
   /** Nomor bingkai untuk gambar contoh, supaya coraknya tetap sama saat kartu dibuka. */
   const nomorContoh = (item: GalleryItem) => Math.max(1, items.findIndex(s => s.id === item.id) + 1);
   /** Bingkai tanpa foto ikut menampilkan judul dan cerita contoh, bukan "Gambar 06". */
@@ -464,6 +487,11 @@ export function Gallery() {
     simpanPreferensi({ autoplay: aktif });
   }
 
+  function ubahKontrol(aktif: boolean) {
+    setKontrolBuka(aktif);
+    simpanPreferensi({ kontrolSisi: aktif });
+  }
+
   /** Membuka layar penuh sekalian menulis `#/karya/<posisi>` supaya alamatnya bisa dibagikan. */
   function bukaKarya(item: GalleryItem, posisi: number) {
     /* Panel pengaturan menutupi panggung; kalau keduanya terbuka, dua jebakan fokus
@@ -493,7 +521,7 @@ export function Gallery() {
   }
 
   return (
-    <main ref={ruang} className="gallery-app" data-hud={tampil('hud') ? 'nyala' : 'mati'} data-viewer={tertutup ? 'nyala' : 'mati'}>
+    <main ref={ruang} className="gallery-app" data-hud={tampil('hud') ? 'nyala' : 'mati'} data-viewer={tertutup ? 'nyala' : 'mati'} data-kontrol={kontrolBuka ? 'buka' : 'tutup'}>
       {/* Rel merek di tepi kiri; sudut, mistar, dan garis kecil lain sengaja tidak
           lagi digambar karena latar sekarang polos dan panggung harus bersih. */}
       <div className="gallery-bingkai" aria-hidden="true">
@@ -678,51 +706,65 @@ export function Gallery() {
       </section>
 
       {tampil('playback') && (
-        <section className="playback" aria-label="Kontrol carousel" style={letak('playback')}>
-          {tampil('direction') && (
-            <div>
-              <div className="control-label" style={gaya('directionLabel')}>
-                {ada('directionLabel') ? isi('directionLabel') : '\u00a0'}
-              </div>
-              <div className="direction-buttons">
-                <Button variant="ghost" size="icon" aria-label="Putar ke kiri" title="Putar ke kiri" data-active={direction === 'left'} onClick={() => pilihArah('left')}>
-                  <ArrowLeft />
-                </Button>
-                <Button variant="ghost" size="icon" aria-label="Putar ke kanan" title="Putar ke kanan" data-active={direction === 'right'} onClick={() => pilihArah('right')}>
-                  <ArrowRight />
-                </Button>
-              </div>
-            </div>
-          )}
-          {tampil('direction') && tampil('speed') && <div className="control-divider" />}
-          {tampil('speed') && (
-            <div className="speed-control">
-              <div className="speed-heading">
-                <div className="control-label" style={gaya('speedLabel')}>
-                  {ada('speedLabel') ? isi('speedLabel') : '\u00a0'}
-                </div>
-                <span className="speed-value">{speed.toFixed(1)}×</span>
-              </div>
-              <Slider aria-label="Kecepatan putaran" min={0.2} max={3} step={0.1} value={[speed]} onValueChange={v => pilihKecepatan(v[0] ?? 1)} />
-            </div>
-          )}
-          {(tampil('direction') || tampil('speed')) && <div className="control-divider" />}
+        <div className="kontrol" data-buka={kontrolBuka ? 'buka' : 'tutup'}>
           <Button
-            className="pause-control"
+            className="kontrol-tutup"
+            variant="ghost"
             size="icon"
-            aria-label={playing ? 'Jeda putaran' : 'Lanjutkan putaran'}
-            title={playing ? 'Jeda' : 'Lanjutkan'}
-            onClick={() => ubahPutar(!playing)}
+            aria-expanded={kontrolBuka}
+            aria-controls="kontrol-sisi"
+            aria-label={kontrolBuka ? 'Sembunyikan panel kontrol' : 'Tampilkan panel kontrol'}
+            title={kontrolBuka ? 'Sembunyikan panel kontrol' : 'Tampilkan panel kontrol'}
+            onClick={() => ubahKontrol(!kontrolBuka)}
           >
-            {playing ? <Pause /> : <Play />}
+            {kontrolBuka ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
           </Button>
-        </section>
+          <section id="kontrol-sisi" className="playback" aria-label="Kontrol carousel" inert={!kontrolBuka} style={letak('playback')}>
+            {tampil('direction') && (
+              <div>
+                <div className="control-label" style={gaya('directionLabel')}>
+                  {ada('directionLabel') ? isi('directionLabel') : '\u00a0'}
+                </div>
+                <div className="direction-buttons">
+                  <Button variant="ghost" size="icon" aria-label="Putar ke kiri" title="Putar ke kiri" data-active={direction === 'left'} onClick={() => pilihArah('left')}>
+                    <ArrowLeft />
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label="Putar ke kanan" title="Putar ke kanan" data-active={direction === 'right'} onClick={() => pilihArah('right')}>
+                    <ArrowRight />
+                  </Button>
+                </div>
+              </div>
+            )}
+            {tampil('direction') && tampil('speed') && <div className="control-divider" />}
+            {tampil('speed') && (
+              <div className="speed-control">
+                <div className="speed-heading">
+                  <div className="control-label" style={gaya('speedLabel')}>
+                    {ada('speedLabel') ? isi('speedLabel') : '\u00a0'}
+                  </div>
+                  <span className="speed-value">{speed.toFixed(1)}×</span>
+                </div>
+                <Slider aria-label="Kecepatan putaran" min={0.2} max={3} step={0.1} value={[speed]} onValueChange={v => pilihKecepatan(v[0] ?? 1)} />
+              </div>
+            )}
+            {(tampil('direction') || tampil('speed')) && <div className="control-divider" />}
+            <Button
+              className="pause-control"
+              size="icon"
+              aria-label={playing ? 'Jeda putaran' : 'Lanjutkan putaran'}
+              title={playing ? 'Jeda' : 'Lanjutkan'}
+              onClick={() => ubahPutar(!playing)}
+            >
+              {playing ? <Pause /> : <Play />}
+            </Button>
+          </section>
+        </div>
       )}
         </>
       )}
 
       {tampil('footer') && (
-        <footer className="gallery-footer" style={letak('footer')}>
+        <footer ref={kaki} className="gallery-footer" style={letak('footer')}>
           <span className="footer-merek">
             <i className="footer-kedip" aria-hidden="true" />
             <span style={gaya('brand')}>{isi('brand')}</span>

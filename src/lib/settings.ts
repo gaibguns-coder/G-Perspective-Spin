@@ -336,7 +336,7 @@ export const DEFAULT_SETTINGS = {
     hud: menu('Bingkai HUD', 'Rel merek di tepi panggung dan petunjuk di bawah kartu.'),
     corridor: menu('Latar koridor 3D', 'Kanvas garis perspektif di belakang foto.'),
     status: menu('Chip status', 'Tanda "Sedang berputar" dan jumlah foto.'),
-    playback: menu('Panel kontrol', 'Bilah arah, kecepatan, dan jeda di bawah koridor.'),
+    playback: menu('Panel kontrol', 'Bilah arah, kecepatan, dan jeda di tepi kanan, duduk di garis kaki.'),
     direction: menu('Tombol arah', 'Panah kiri dan kanan di dalam panel kontrol.'),
     speed: menu('Slider kecepatan', 'Pengatur 0,2× sampai 3×.'),
     music: menu('Pemutar musik', 'Kotak hijau di pojok kiri bawah.'),
@@ -379,7 +379,7 @@ export const DEFAULT_BLOCKS = {
   intro: blok('Judul pembuka', 'Judul besar dan sub judul di atas panggung.'),
   scene: blok('Panggung carousel', 'Ring 3D berikut latar koridor.'),
   status: blok('Chip status', 'Garis penanda "sedang berputar" dan jumlah foto.'),
-  playback: blok('Panel kontrol', 'Bilah arah, kecepatan, dan tombol jeda.'),
+  playback: blok('Panel kontrol', 'Bilah tegak arah, kecepatan, dan tombol jeda di tepi kanan.'),
   music: blok('Pemutar musik', 'Kotak hijau melayang di pojok kiri bawah.'),
   sidePanel: blok('Panel samping', 'Lemari pengaturan yang membuka dari kanan.'),
   footer: blok('Footer', 'Baris merek dan penghitung di dasar layar.'),
@@ -851,7 +851,12 @@ export async function saveContent(next: SiteContent): Promise<void> {
 /** Preferensi pengunjung di perangkat sendiri, dibaca sebelum konten server tiba. */
 const PREF_KEY = 'gspin.preferensi';
 
-export interface Preferensi extends Partial<Appearance>, Partial<Pick<Motion, 'direction' | 'speed' | 'autoplay'>> {}
+export interface Preferensi
+  extends Partial<Appearance>,
+    Partial<Pick<Motion, 'direction' | 'speed' | 'autoplay'>> {
+  /** Bilah kontrol sisi terbuka atau ditutup di perangkat ini. */
+  kontrolSisi?: boolean;
+}
 
 export function bacaPreferensi(): Preferensi {
   try {
