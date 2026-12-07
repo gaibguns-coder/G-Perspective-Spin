@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Gallery } from './components/Gallery';
 import { ruteKonsol } from './lib/routes';
 import { pasangFx } from './lib/perangkat';
+import { t } from './lib/bahasa';
 import './styles.css';
 
 /* Ditulis sebelum frame pertama: menunda kelas ini sampai React siap berarti
@@ -29,9 +30,9 @@ class AppBoundary extends Component<{ children: ReactNode }, BoundaryState> {
     return (
       <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh', padding: 24, textAlign: 'center' }}>
         <div>
-          <h1 style={{ fontSize: 24, margin: '0 0 8px' }}>G-Perspective-Spin gagal dimuat</h1>
-          <p style={{ opacity: 0.7, margin: '0 0 16px' }}>Muat ulang halaman untuk mencoba lagi.</p>
-          <button onClick={() => location.reload()}>Muat ulang</button>
+          <h1 style={{ fontSize: 24, margin: '0 0 8px' }}>{t('gagalDimuat')}</h1>
+          <p style={{ opacity: 0.7, margin: '0 0 16px' }}>{t('muatUlangPesan')}</p>
+          <button onClick={() => location.reload()}>{t('muatUlang')}</button>
         </div>
       </div>
     );

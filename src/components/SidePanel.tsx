@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { Check, Copy, Download, Maximize, Minimize, Moon, Palette, SlidersHorizontal, Sun, X } from 'lucide-react';
+import { Check, Copy, Download, Languages, Maximize, Minimize, Moon, Palette, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { Button } from './ui/Button';
 import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
 import { pakaiJebakanFokus } from '@/lib/fokus';
+import { bahasaAktif, t, ubahBahasa, LABEL_BAHASA, type Bahasa } from '@/lib/bahasa';
 import { useFullscreen, usePwaInstall } from '@/lib/pwa';
 
 interface Props {
@@ -39,34 +40,49 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
         className={`side-panel${open ? ' is-open' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Pengaturan tampilan"
+        aria-label={t('pengaturan')}
         aria-hidden={!open}
         inert={!open}
       >
         <div className="panel-heading">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" />
-            <h2>Pengaturan</h2>
+            <h2>{t('pengaturan')}</h2>
           </div>
-          <Button variant="ghost" size="icon" aria-label="Tutup pengaturan" onClick={onClose}>
+          <Button variant="ghost" size="icon" aria-label={t('tutupPengaturan')} onClick={onClose}>
             <X className="size-4" />
           </Button>
         </div>
 
         <div className="panel-body">
+          {/* Bagian pertama supaya pengunjung baru menemukan pilihan bahasa tanpa menggulir. */}
+          <section className="panel-group">
+            <div className="panel-label">
+              <Languages className="size-3.5" />
+              {LABEL_BAHASA}
+            </div>
+            <div className="segmented">
+              {(['id', 'en'] as Bahasa[]).map(b => (
+                <button key={b} type="button" data-active={bahasaAktif() === b} onClick={() => ubahBahasa(b)}>
+                  {b === 'id' ? 'Bahasa Indonesia' : 'English'}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="panel-group">
             <div className="panel-label">
               <Sun className="size-3.5" />
-              Tampilan
+              {t('tampilan')}
             </div>
             <div className="segmented">
               <button type="button" data-active={theme === 'light'} onClick={() => onTheme('light')}>
                 <Sun className="size-4" />
-                Terang
+                {t('terang')}
               </button>
               <button type="button" data-active={theme === 'dark'} onClick={() => onTheme('dark')}>
                 <Moon className="size-4" />
-                Gelap
+                {t('gelap')}
               </button>
             </div>
           </section>
@@ -74,7 +90,7 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
           <section className="panel-group">
             <div className="panel-label">
               <Palette className="size-3.5" />
-              Warna tema
+              {t('warnaTema')}
             </div>
             <div className="palette-grid">
               {(Object.keys(colorThemes) as ColorThemeKey[]).map(key => {
@@ -86,7 +102,7 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
                     key={key}
                     type="button"
                     disabled={terkunci}
-                    title={terkunci ? 'Tidak terlihat pada tema terang' : item.name}
+                    title={terkunci ? t('terkunciTerang') : item.name}
                     aria-pressed={colorTheme === key}
                     onClick={() => onColorTheme(key)}
                     className={`palette-card${colorTheme === key ? ' is-active' : ''}`}
@@ -105,12 +121,12 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
           <section className="panel-group">
             <div className="panel-label">
               <Download className="size-3.5" />
-              Aplikasi
+              {t('aplikasi')}
             </div>
             {install.terpasang ? (
               <Button className="panel-action" variant="outline" disabled>
                 <Check className="size-4" />
-                Terpasang sebagai aplikasi
+                {t('terpasangApp')}
               </Button>
             ) : (
               <>
@@ -121,59 +137,57 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
                   onClick={() => void install.pasang()}
                 >
                   <Download className="size-4" />
-                  {install.dapatPasang ? 'Instal sebagai aplikasi' : 'Instal sebagai aplikasi Chrome'}
+                  {install.dapatPasang ? t('instalApp') : t('instalChrome')}
                 </Button>
                 <Button className="panel-action" variant="outline" onClick={() => void install.salinAlamat()}>
                   {install.tersalin ? <Check className="size-4" /> : <Copy className="size-4" />}
-                  {install.tersalin ? 'Alamat tersalin' : `Salin alamat: ${install.alamat}`}
+                  {install.tersalin ? t('alamatTersalin') : `${t('salinAlamat')}: ${install.alamat}`}
                 </Button>
                 <input
                   className="panel-address"
                   readOnly
                   value={install.alamatPenuh}
                   onFocus={e => e.currentTarget.select()}
-                  aria-label="Alamat situs untuk dipasang"
+                  aria-label={t('alamatPasang')}
                 />
                 {install.gagalSalin && (
                   <p className="panel-hint">
-                    Peramban menolak menyalin otomatis. Klik kolom alamat di atas lalu salin sendiri (Ctrl+C).
+                    {t('gagalSalin')}
                   </p>
                 )}
                 <ol className="panel-steps">
-                  {install.langkah.map((t, i) => (
-                    <li key={i}>{t}</li>
+                  {install.langkah.map((l, i) => (
+                    <li key={i}>{l}</li>
                   ))}
                 </ol>
                 {install.webview && (
                   <p className="panel-hint">
-                    Situs ini sedang dibuka di dalam aplikasi, sehingga peramban tidak bisa menawarkan pemasangan.
-                    Salin alamatnya lalu buka lewat Chrome atau Safari.
+                    {t('webviewHint')}
                   </p>
                 )}
                 {!install.webview && !install.dapatPasang && (
                   <p className="panel-hint">
-                    Chrome belum menawarkan tombol pasang di jendela ini — ikuti langkah di atas, atau pasang lewat HP
-                    dengan alamat yang sama.
+                    {t('chromeHint')}
                   </p>
                 )}
               </>
             )}
             <Button className="panel-action" variant="outline" onClick={() => void fullscreen.ubah()}>
               {fullscreen.aktif ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
-              {fullscreen.aktif ? 'Keluar layar penuh' : 'Layar penuh'}
+              {fullscreen.aktif ? t('keluarPenuh') : t('layarPenuh')}
             </Button>
           </section>
         </div>
 
         <div className="panel-foot" style={{ borderColor: `${glow}33` }}>
           <span className="size-2 rounded-full" style={{ backgroundColor: line, boxShadow: `0 0 8px ${glow}` }} />
-          Palet aktif: {palet.name}
+          {t('paletAktif')}: {palet.name}
           <a className="panel-link" href="/portofolio.html" target="_blank" rel="noopener">
-            Portofolio karya
+            {t('portofolioKarya')}
           </a>
           {adminAllowed && (
             <a className="panel-link" href="/ceopusat" rel="noopener">
-              Buka konsol kelola
+              {t('bukaKonsol')}
             </a>
           )}
         </div>

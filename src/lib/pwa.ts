@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { bahasaAktif, type Bahasa } from './bahasa';
 
 interface PromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -32,7 +33,37 @@ export function dalamWebview(userAgent: string) {
 }
 
 /** Langkah cadangan ketika tombol pasang tidak muncul (webview, iOS, atau Chrome yang belum menawarkan). */
-export function langkahPemasangan(peranti: Peranti): string[] {
+export function langkahPemasangan(peranti: Peranti, bahasa: Bahasa = bahasaAktif()): string[] {
+  if (bahasa === 'en') {
+    switch (peranti) {
+      case 'ios':
+        return [
+          'Open this address in Safari, not from another app.',
+          'Tap the Share icon (the box with an upward arrow) in the bottom bar.',
+          'Choose “Add to Home Screen”, then “Add” — the G-Perspective-Spin icon appears on your home screen.',
+        ];
+      case 'android':
+        return [
+          'Open this address in Chrome on your phone.',
+          'Tap the three-dot menu at the top right.',
+          'Choose “Install app” (or “Add to Home screen”), then confirm.',
+        ];
+      case 'chrome':
+        return [
+          'Click the install icon at the right end of the address bar, or the three-dot menu → “Save and share” → “Install G-Perspective-Spin”.',
+          'Approve the install dialog; the icon appears on your desktop and in the Chrome app launcher.',
+        ];
+      case 'safari':
+        return [
+          'On macOS Safari: File menu → “Add to Dock” (Safari 17 or newer).',
+          'On iPhone/iPad: Share → “Add to Home Screen”.',
+        ];
+      case 'firefox':
+        return ['Firefox does not install sites as apps. Open this address in Chrome or Edge to get its own icon.'];
+      default:
+        return ['Open this address in Chrome or Edge, then use the browser menu → “Install app”.'];
+    }
+  }
   switch (peranti) {
     case 'ios':
       return [

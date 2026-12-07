@@ -153,7 +153,7 @@ describe('pengaturan teks dan menu', () => {
       { direction: 'right', speed: '2.5', autoplay: false, pause_on_hover: false, view_angle: 24, slot_count: 9 },
       { page_title: 'Galeri Keluarga', lang: 'id' },
     );
-    expect(hasil.texts.introTitle).toEqual({ label: 'Judul utama', text: 'Keluarga', color: '#ff0000', font: '', visible: false });
+    expect(hasil.texts.introTitle).toEqual({ label: 'Judul utama', text: 'Keluarga', en: '', color: '#ff0000', font: '', visible: false });
     expect(hasil.texts.brand.text).toBe('G-Perspective-Spin');
     expect(hasil.menus.music.on).toBe(false);
     expect(hasil.menus.footer.on).toBe(true);
@@ -336,16 +336,19 @@ describe('bingkai logam koridor dan satu layar yang meregang', () => {
     expect(KANVAS).toMatch(/const siku = Math\.max\(5, Math\.min\(sisi \* 0\.16, 30\)\)/);
   });
 
-  it('bingkai solid tanpa sapuan kilau berjalan: biaya lag dihapus', () => {
-    /* Kilau keliling memakai bayangan per bingkai — biaya terberat per garis dan
-       terasa lag di perangkat lambat, jadi seluruh mekanismenya wajib absen. */
-    expect(KANVAS).not.toMatch(/LAMA_KILAU|KILAU\b|const kilau|lineDashOffset|const fase = /);
+  it('kilau hemat keliling bingkai: satu dash per kotak, tanpa bayangan', () => {
+    /* Kilau kembali dalam bentuk murah: dash ganda dengan offset yang bergeser per
+       irisan, TANPA shadowBlur per bingkai — bayangan itulah yang dulu terasa lag. */
+    expect(KANVAS).toMatch(/const LAMA_KILAU = 7000/);
+    expect(KANVAS).toMatch(/const KILAU = 0\.11/);
+    expect(KANVAS).toMatch(/const fase = \(performance\.now\(\) % LAMA_KILAU\) \/ LAMA_KILAU/);
+    expect(KANVAS).toMatch(/const kilau = Math\.max\(16, keliling \* KILAU\)/);
+    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[kilau, keliling\]\)/);
+    expect(KANVAS).toMatch(/ctx\.lineDashOffset = -\(\(fase \+ i \/ jumlahIrisan\) % 1\) \* keliling/);
+    /* Bayangan kanvas tetap dilarang pada kilau: hanya reset dan nilai dasar yang boleh. */
     expect(KANVAS).not.toMatch(/shadowBlur = 6/);
-    /* Tidak ada dash panjang tersisa di bingkai; `setLineDash([])` adalah penutupan. */
-    expect(KANVAS).not.toMatch(/setLineDash\(\[[^\]]/);
-    /* Halo tebal 3,5px dan strokeRect ekstra ikut hilang: bingkai kembali normal. */
-    expect(KANVAS).not.toMatch(/lineWidth = 3\.5/);
-    expect(KANVAS).not.toMatch(/lineWidth = 1\.6/);
+    /* Sapuan kilau selalu ditutup: offset dan dash dibersihkan sebelum kotak berikutnya. */
+    expect(KANVAS).toMatch(/ctx\.lineDashOffset = 0;\s*\n\s*ctx\.setLineDash\(\[\]\)/);
   });
 
   it('kedua sisi logam memakai profil pudar yang sama seperti sinar', () => {
@@ -450,12 +453,27 @@ describe('bilah kontrol sisi yang menempel di garis kaki', () => {
     expect(TSX).toMatch(/<div className="kontrol" data-buka=\{kontrolBuka \? 'buka' : 'tutup'\}>/);
   });
 
+  it('tutup rail jadi mahkota di atas bilah: selebar rail, tanpa celah, panah ke atas', () => {
+    /* Wadah kolom: tutup duduk DI ATAS rail, bukan lagi di sampingnya. */
+    expect(CSS).toMatch(/\.kontrol \{[^}]*flex-direction: column;\s*\n\s*align-items: stretch/);
+    expect(CSS).not.toMatch(/\.kontrol \{[^}]*gap:/);
+    expect(TSX).toMatch(/kontrolBuka \? <ChevronUp className="size-4" \/> : <ChevronDown className="size-4" \/>/);
+    /* Mahkota: selebar penuh, pipih, sudut atas membulat, dan tepi bawah terbuka —
+       pemisahnya garis atas milik rail, jadi tidak ada celah atau jarak. */
+    expect(CSS).toMatch(/\.kontrol-tutup \{\s*\n\s*width: 100%;\s*\n\s*height: 26px/);
+    expect(CSS).toMatch(/\.kontrol-tutup \{[^}]*border-radius: 12px 12px 0 0/);
+    expect(CSS).toMatch(/\.kontrol-tutup \{[^}]*border-bottom: 0/);
+    expect(CSS).not.toMatch(/\.kontrol-tutup \{[^}]*border-right/);
+  });
+
   it('animasi buka/tutup duduk di pembungkus, bukan di panel yang digeser admin', () => {
     /* `letak()` menulis transform inline ke .playback; kalau animasi juga di sana,
        ia kalah dan bilahnya diam total di ponsel maupun desktop. */
     expect(TSX).toMatch(/className="playback"[^>]*style=\{letak\('playback'\)\}/);
-    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \{\s*\n\s*transform: translateX\(calc\(var\(--lebar-kontrol\) \+ var\(--celah-kontrol\)\)\)/);
-    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \.kontrol-tutup \{\s*\n\s*transform: translateX\(calc\(-1 \* \(var\(--lebar-kontrol\) \+ var\(--celah-kontrol\)\)\)\)/);
+    /* Meluncur keluar selebar rail saja: variabel celah lama tidak boleh tersisa. */
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \{\s*\n\s*transform: translateX\(var\(--lebar-kontrol\)\)/);
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \.kontrol-tutup \{\s*\n\s*transform: translateX\(calc\(-1 \* var\(--lebar-kontrol\)\)\)/);
+    expect(CSS).not.toMatch(/--lebar-tuas|--celah-kontrol/);
     expect(CSS).not.toMatch(/\.playback\[data-buka='tutup'\]/);
   });
 
@@ -467,14 +485,13 @@ describe('bilah kontrol sisi yang menempel di garis kaki', () => {
 
   it('isi panggung diberi jarak dari bilah dan petunjuk ikut pindah', () => {
     expect(TSX).toMatch(/<main ref=\{ruang\}[^>]*data-kontrol=\{kontrolBuka \? 'buka' : 'tutup'\}/);
-    expect(CSS).toMatch(/\[data-kontrol='buka'\] \.scene-bottom \{[^}]*calc\(8% \+ var\(--lebar-kontrol\) \+ var\(--lebar-tuas\)/);
+    expect(CSS).toMatch(/\[data-kontrol='buka'\] \.scene-bottom \{[^}]*calc\(8% \+ var\(--lebar-kontrol\)\)/);
     expect(CSS).toMatch(/\[data-kontrol='buka'\] \.stage-petunjuk \{\s*\n\s*right: auto;\s*\n\s*left: 3%/);
   });
 
   it('di ponsel bilah disempitkan tanpa meninggalkan geometri lama', () => {
     const ponsel = CSS.slice(CSS.indexOf('@media (max-width: 640px)'));
     expect(ponsel).toMatch(/--lebar-kontrol: 104px/);
-    expect(ponsel).toMatch(/--lebar-tuas: 26px/);
     expect(CSS).not.toMatch(/\.speed-control \{[^}]*width: 104px/);
     expect(CSS).not.toMatch(/\.playback \{[^}]*margin-top: 12px/);
   });
@@ -558,18 +575,18 @@ describe('halaman buatan pengelola', () => {
   it('slug unik menambah akhiran, bukan menimpa halaman lama', () => {
     const content = kontenBawaan();
     expect(slugUnik(content, 'Tentang')).toBe('tentang');
-    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
+    content.menus[kunciHal('tentang')] = { label: 'Tentang', en: '', hint: '', on: true, link: '', adminOnly: false };
     expect(slugUnik(content, 'Tentang')).toBe('tentang-2');
-    content.menus[kunciHal('tentang-2')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
+    content.menus[kunciHal('tentang-2')] = { label: 'Tentang', en: '', hint: '', on: true, link: '', adminOnly: false };
     expect(slugUnik(content, 'Tentang')).toBe('tentang-3');
   });
 
   it('daftar halaman hanya melihat halaman, bukan baris judul dan isinya', () => {
     const content = kontenBawaan();
     expect(daftarHalaman(content)).toEqual([]);
-    content.menus[kunciHal('tentang')] = { label: 'Tentang', hint: '', on: true, link: '', adminOnly: false };
-    content.texts[kunciJudul('tentang')] = { label: 'Judul', text: 'Tentang Kami', color: '', font: '', visible: true };
-    content.texts[kunciIsi('tentang')] = { label: 'Isi', text: 'Halo', color: '', font: '', visible: true };
+    content.menus[kunciHal('tentang')] = { label: 'Tentang', en: '', hint: '', on: true, link: '', adminOnly: false };
+    content.texts[kunciJudul('tentang')] = { label: 'Judul', text: 'Tentang Kami', en: '', color: '', font: '', visible: true };
+    content.texts[kunciIsi('tentang')] = { label: 'Isi', text: 'Halo', en: '', color: '', font: '', visible: true };
     const daftar = daftarHalaman(content);
     expect(daftar).toHaveLength(1);
     expect(daftar[0].slug).toBe('tentang');
@@ -782,6 +799,8 @@ describe('tautan judul pada kartu galeri', () => {
     id: 'x',
     title: 'Deconstruction Store',
     description: '',
+    title_en: '',
+    description_en: '',
     image_path: null,
     position: 1,
     image_url: '/karya/deconstruction-store.png',
@@ -1007,5 +1026,72 @@ describe('gambar detail pada layar penuh', () => {
     // CHECK tidak boleh berisi subqueries, jadi validasinya fungsi immutable yang diberi hak execute.
     expect(sql).toMatch(/language sql\s+immutable/i);
     expect(sql).toMatch(/grant execute on function public\.gallery_detail_urls_aman\(text\[\]\) to [^;]*service_role/i);
+  });
+});
+
+describe('dua bahasa dengan bawaan Indonesia', () => {
+  const TSX = readFileSync(join(AKAR, 'src/components/Gallery.tsx'), 'utf8');
+  const SET = readFileSync(join(AKAR, 'src/lib/settings.ts'), 'utf8');
+  const BAHASA = readFileSync(join(AKAR, 'src/lib/bahasa.ts'), 'utf8');
+  const GALERI = readFileSync(join(AKAR, 'src/lib/gallery.ts'), 'utf8');
+  const CONTOH = readFileSync(join(AKAR, 'src/lib/contoh.ts'), 'utf8');
+  const KONSOLE = readFileSync(join(AKAR, 'src/admin/panels/konten.tsx'), 'utf8');
+  const PUSTAKA = readFileSync(join(AKAR, 'src/admin/panels/pustaka.tsx'), 'utf8');
+  const MIGRASI = readFileSync(join(AKAR, 'supabase/migrations/0019_terjemahan_inggris.sql'), 'utf8');
+
+  it('sakelar bahasa di bilah atas memakai pill dua tombol', () => {
+    expect(TSX).toMatch(/const \[bahasa, pilihBahasa\] = pakaiBahasa\(\)/);
+    expect(TSX).toMatch(/<div className="pilih-bahasa" role="group" aria-label=\{LABEL_BAHASA\}>/);
+    expect(TSX).toMatch(/data-aktif=\{bahasa === 'id'\} aria-pressed=\{bahasa === 'id'\} onClick=\{\(\) => pilihBahasa\('id'\)\}>\s*\n\s*ID\s*\n\s*<\/button>/);
+    expect(TSX).toMatch(/data-aktif=\{bahasa === 'en'\} aria-pressed=\{bahasa === 'en'\} onClick=\{\(\) => pilihBahasa\('en'\)\}>\s*\n\s*EN\s*\n\s*<\/button>/);
+  });
+
+  it('teks bawaan diterjemahkan kamus, tulisan pengelola pakai kolom en', () => {
+    /* Kalimat bawaan yang belum disunting admin boleh diterjemahkan kamus. */
+    expect(TSX).toMatch(/terjemahTeks\(key, setelan\.text, DEFAULT_SETTINGS\.texts\[key\]\.text\)/);
+    /* Meta OG ikut bahasa pilihan. */
+    expect(TSX).toMatch(/terjemahInfo\(next\.info, DEFAULT_INFO\)/);
+    /* Tulisan admin hanya ganti kalau kolom en diisi; kosong berarti tetap Indonesia. */
+    expect(TSX).toMatch(/setelan\.en\.trim\(\) \|\| terjemahTeks/);
+    expect(TSX).toMatch(/item\.title_en\.trim\(\) \|\| item\.title/);
+    expect(TSX).toMatch(/h\.menu\.en\.trim\(\) \|\| h\.menu\.label/);
+  });
+
+  it('modul bahasa menyimpan pilihan dan melayani kode non-React', () => {
+    expect(BAHASA).toMatch(/type Bahasa = 'id' \| 'en'/);
+    expect(BAHASA).toMatch(/export function bahasaAktif\(\)/);
+    expect(BAHASA).toMatch(/useSyncExternalStore/);
+    /* Kamus adalah pasangan [Indonesia, Inggris]; bahasa menentukan sisinya. */
+    expect(BAHASA).toMatch(/bahasa === 'en' \? KAMUS\[kunci\]\[1\] : KAMUS\[kunci\]\[0\]/);
+    expect(BAHASA).toMatch(/document\.documentElement\.lang/);
+  });
+
+  it('kolom Inggris dibaca terpisah dan disimpan batch terjemahan', () => {
+    expect(SET).toMatch(/select\('key,body_en'\)/);
+    expect(SET).toMatch(/select\('key,label_en'\)/);
+    expect(SET).toMatch(/body_en: next\.texts\[key\]\.en/);
+    expect(SET).toMatch(/label_en: next\.menus\[key\]\.en/);
+    expect(SET).toMatch(/Preferensi[\s\S]*?bahasa\?: 'id' \| 'en'/);
+  });
+
+  it('katalog gambar membawa judul dan deskripsi Inggris', () => {
+    expect(GALERI).toMatch(/title_en: typeof item\.title_en === 'string' \? item\.title_en : ''/);
+    expect(GALERI).toMatch(/title_en: draft\.titleEn\.trim\(\)/);
+    expect(CONTOH).toMatch(/TEKS_EN: \[string, string\]\[\]/);
+  });
+
+  it('konsol memberi isian Inggris untuk teks, halaman, dan katalog', () => {
+    expect(KONSOLE).toMatch(/label="Teks Inggris"/);
+    expect(KONSOLE).toMatch(/label="Judul halaman \(English\)"/);
+    expect(KONSOLE).toMatch(/teksBaru\(kunciIsi\(h\.slug\), \{ en \}\)/);
+    expect(PUSTAKA).toMatch(/Judul \(English\)/);
+    expect(PUSTAKA).toMatch(/Deskripsi \(English\)/);
+  });
+
+  it('migrasi 0019 menambah kolom bahasa tanpa mengubah yang ada', () => {
+    expect(MIGRASI).toMatch(/alter table site_texts\s+add column if not exists body_en\s+text not null default ''/);
+    expect(MIGRASI).toMatch(/add column if not exists label_en/);
+    expect(MIGRASI).toMatch(/add column if not exists title_en/);
+    expect(MIGRASI).toMatch(/add column if not exists description_en/);
   });
 });

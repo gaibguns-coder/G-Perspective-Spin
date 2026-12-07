@@ -44,6 +44,7 @@ export function tampilNilai(nilai: unknown): string {
 const LABEL_TEKS: Record<string, string> = {
   label: 'Nama di konsol',
   text: 'Isi',
+  en: 'Teks Inggris',
   color: 'Warna',
   font: 'Huruf',
   visible: 'Tampil',
@@ -51,6 +52,7 @@ const LABEL_TEKS: Record<string, string> = {
 
 const LABEL_MENU: Record<string, string> = {
   label: 'Tulisan menu',
+  en: 'Tulisan menu Inggris',
   hint: 'Petunjuk',
   on: 'Nyala',
   link: 'Alamat',

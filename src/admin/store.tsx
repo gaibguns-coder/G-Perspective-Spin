@@ -191,11 +191,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         const slug = slugUnik(draft, nama);
         sunting(p => ({
           ...p,
-          menus: { ...p.menus, [kunciHal(slug)]: { label: nama.trim() || 'Halaman baru', hint: `Halaman /hal/${slug}`, on: true, link: '', adminOnly: false } },
+          menus: { ...p.menus, [kunciHal(slug)]: { label: nama.trim() || 'Halaman baru', en: '', hint: `Halaman /hal/${slug}`, on: true, link: '', adminOnly: false } },
           texts: {
             ...p.texts,
-            [kunciJudul(slug)]: { label: `Judul ${nama}`, text: nama.trim() || 'Halaman baru', color: '', font: 'Space Grotesk', visible: true },
-            [kunciIsi(slug)]: { label: `Isi ${nama}`, text: '', color: '', font: '', visible: true },
+            [kunciJudul(slug)]: { label: `Judul ${nama}`, text: nama.trim() || 'Halaman baru', en: '', color: '', font: 'Space Grotesk', visible: true },
+            [kunciIsi(slug)]: { label: `Isi ${nama}`, text: '', en: '', color: '', font: '', visible: true },
           },
         }));
         return slug;
@@ -211,7 +211,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         const bersih = nama.trim() || 'Tautan baru';
         sunting(p => ({
           ...p,
-          menus: { ...p.menus, [key]: { label: bersih, hint: 'Alamat luar, hanya dibaca di daftar ini.', on: true, link: tautanAman(link), adminOnly: false } },
+          menus: { ...p.menus, [key]: { label: bersih, en: '', hint: 'Alamat luar, hanya dibaca di daftar ini.', on: true, link: tautanAman(link), adminOnly: false } },
         }));
         return key;
       },

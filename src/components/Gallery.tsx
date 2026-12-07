@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   Circle,
   Expand,
   ExternalLink,
   ImageIcon,
   Images,
+  Languages,
   Move3d,
-  PanelRightClose,
-  PanelRightOpen,
   Pause,
   Play,
   Settings,
@@ -27,10 +28,13 @@ import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
 import { pakaiJebakanFokus } from '@/lib/fokus';
 import { bagiKarya } from '@/lib/bagi';
 import { ogKarya, ogSitus, terapkanOg } from '@/lib/og';
+import { LABEL_BAHASA, pakaiBahasa, t, terjemahInfo, terjemahTeks } from '@/lib/bahasa';
 import {
   bacaPreferensi,
   blokOf,
   daftarHalaman,
+  DEFAULT_INFO,
+  DEFAULT_SETTINGS,
   fontStackOf,
   gayaBlok,
   kontenBawaan,
@@ -93,7 +97,10 @@ function Karya({
 
 export function Gallery() {
   const [items, setItems] = useState<GalleryItem[]>([]);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  /* Bahasa aktif: berlangganan di sini agar seluruh pohon ikut ter-render ulang
+     saat pengunjung menekan ID/EN; komponen anak cukup membaca `t()` saat render. */
+  const [bahasa, pilihBahasa] = pakaiBahasa();
   const [theme, setTheme] = useState<'dark' | 'light'>(awal.theme ?? 'dark');
   const [colorTheme, setColorTheme] = useState<ColorThemeKey>(awal.colorTheme ?? 'cyan');
   const [panelOpen, setPanelOpen] = useState(false);
@@ -184,9 +191,9 @@ export function Gallery() {
     }
     try {
       setItems(await listGallery());
-      setLoadError('');
+      setLoadError(false);
     } catch {
-      setLoadError('Galeri tidak dapat dimuat. Periksa koneksi Supabase Anda.');
+      setLoadError(true);
     }
   }, []);
 
@@ -203,7 +210,9 @@ export function Gallery() {
       .then(next => {
         if (!aktif) return;
         setContent(next);
-        terapkanMeta(next.info);
+        /* Metadata mengikuti bahasa: mode Inggris memakai judul/deskripsi bawaan EN
+           selama admin belum menulis versinya sendiri di site_info. */
+        terapkanMeta(terjemahInfo(next.info, DEFAULT_INFO));
         const pref = bacaPreferensi();
         if (!pref.theme) setTheme(next.appearance.theme);
         if (!pref.colorTheme) setColorTheme(next.appearance.colorTheme);
@@ -350,10 +359,11 @@ export function Gallery() {
      data-URI, jadi `ogKarya()` meninggalkan gambar bawaan untuk mereka. */
   useEffect(() => {
     const asal = window.location.origin;
+    const infoTampil = bahasa === 'en' ? terjemahInfo(content.info, DEFAULT_INFO) : content.info;
     const bawaan = {
-      judul: content.info.ogTitle,
-      deskripsi: content.info.ogDescription,
-      gambar: content.info.ogImage,
+      judul: infoTampil.ogTitle,
+      deskripsi: infoTampil.ogDescription,
+      gambar: infoTampil.ogImage,
       /* Keterangan gambar dibaca sekali, sebelum kartu pertama menulis: tag statis di
          `index.html` adalah satu-satunya tempat kalimat itu ditulis oleh manusia. */
       alt: (altAwal.current ??=
@@ -362,7 +372,7 @@ export function Gallery() {
     const posisi = selected ? posisiKarya(window.location.hash) : null;
     const item = posisi ? items[posisi - 1] : undefined;
     terapkanOg(posisi && item ? ogKarya(item, posisi, bawaan, asal) : ogSitus(bawaan, asal));
-  }, [selected, items, content]);
+  }, [selected, items, content, bahasa]);
 
   /* Tab, Shift+Tab, dan fokus awal tetap di dalam layar penuh; saat ditutup fokus
      kembali ke kartu yang tadi dibuka, bukan ke bagian atas dokumen. */
@@ -414,7 +424,14 @@ export function Gallery() {
   };
   const tampil = (key: MenuKey) => menuOn(content, key);
   const ada = (key: TextKey) => teks(key).visible;
-  const isi = (key: TextKey) => teks(key).text;
+  /** Isi satu baris teks pada bahasa aktif: isian `en` admin, kamus untuk teks yang
+      masih bawaan, selainnya teks Indonesia apa adanya. */
+  const isi = (key: TextKey) => {
+    const setelan = teks(key);
+    return bahasa === 'en'
+      ? setelan.en.trim() || terjemahTeks(key, setelan.text, DEFAULT_SETTINGS.texts[key].text)
+      : setelan.text;
+  };
 
   /* Tinggi kaki diukur, bukan ditulis tangan: dasar bilah kontrol harus jatuh tepat
      pada garis bercahayanya walaupun admin mengubah teks atau ukuran huruf kaki. */
@@ -438,8 +455,14 @@ export function Gallery() {
   /** Nomor bingkai untuk gambar contoh, supaya coraknya tetap sama saat kartu dibuka. */
   const nomorContoh = (item: GalleryItem) => Math.max(1, items.findIndex(s => s.id === item.id) + 1);
   /** Bingkai tanpa foto ikut menampilkan judul dan cerita contoh, bukan "Gambar 06". */
-  const judulKartu = (item: GalleryItem) => (item.image_url ? item.title : contohTeks(nomorContoh(item)).judul);
-  const ceritaKartu = (item: GalleryItem) => (item.image_url ? item.description : contohTeks(nomorContoh(item)).deskripsi);
+  const judulKartu = (item: GalleryItem) => {
+    if (!item.image_url) return contohTeks(nomorContoh(item)).judul;
+    return bahasa === 'en' ? item.title_en.trim() || item.title : item.title;
+  };
+  const ceritaKartu = (item: GalleryItem) => {
+    if (!item.image_url) return contohTeks(nomorContoh(item)).deskripsi;
+    return bahasa === 'en' ? item.description_en.trim() || item.description : item.description;
+  };
   const ceritaTerpilih = selected ? ceritaKartu(selected) : '';
   /* Alamat judul dibaca lewat tautanJudul(): bingkai contoh tidak pernah menautkan namanya. */
   const tautanTerpilih = selected ? tautanJudul(selected) : '';
@@ -450,9 +473,14 @@ export function Gallery() {
     setDetailAktif(i => (i + langkah + gambarTerpilih.length) % Math.max(gambarTerpilih.length, 1));
 
   /** Menu bilah atas: hanya halaman yang menyala, urutannya mengikuti posisi baris.
-      Baris `taut:` sengaja tidak dirender di sini — alamatnya hanya dikelola di konsol. */
-  const daftarHal = daftarHalaman(content).filter(h => h.menu.on);
-  const halamanAktif = hal === null ? null : daftarHalaman(content).find(h => h.slug === hal) ?? null;
+      Baris `taut:` sengaja tidak dirender di sini — alamatnya hanya dikelola di konsol.
+      Nama menu mengikuti bahasa: kolom `en` bila diisi, selainnya nama Indonesia. */
+  const semuaHal = daftarHalaman(content);
+  const daftarHal = semuaHal
+    .filter(h => h.menu.on)
+    .map(h => ({ slug: h.slug, nama: bahasa === 'en' ? h.menu.en.trim() || h.menu.label : h.menu.label }));
+  const halamanAktif = hal === null ? null : semuaHal.find(h => h.slug === hal) ?? null;
+  const namaHalAktif = hal === null ? '' : daftarHal.find(h => h.slug === hal)?.nama ?? '';
   const membuka = hal !== null;
 
   function pilihTheme(next: 'dark' | 'light') {
@@ -505,7 +533,7 @@ export function Gallery() {
   /** Sheet berbagi di ponsel, papan klip di desktop; keduanya boleh dibatalkan. */
   async function bagikan(item: GalleryItem) {
     const alamat = `${window.location.origin}${tautanKarya(nomorContoh(item))}`;
-    setStatusBagi('Menyiapkan tautan…');
+    setStatusBagi(t('siapkanTautan'));
     const hasil = await bagiKarya(alamat, judulKartu(item));
     if (hasil.batal) {
       setStatusBagi('');
@@ -513,10 +541,10 @@ export function Gallery() {
     }
     setStatusBagi(
       !hasil.berhasil
-        ? 'Menyalin gagal — ambil alamatnya dari bilah peramban.'
+        ? t('salinGagal')
         : hasil.metode === 'share'
-          ? 'Tautan dibagikan.'
-          : 'Tautan disalin, tempel di mana saja.',
+          ? t('tautanDibagikan')
+          : t('tautanTersalin'),
     );
   }
 
@@ -538,7 +566,7 @@ export function Gallery() {
           <span className="header-caption">
             <i className={`header-kedip${playing ? ' is-jalan' : ''}`} aria-hidden="true" />
             {membuka
-              ? halamanAktif?.menu.label ?? ''
+              ? namaHalAktif
               : ada('statusRunning') || ada('statusPaused')
                 ? playing
                   ? isi('statusRunning')
@@ -553,17 +581,29 @@ export function Gallery() {
             )}
 
             {daftarHal.length > 0 && (
-              <nav className="header-nav" aria-label="Menu halaman">
+              <nav className="header-nav" aria-label={t('navMenu')}>
                 {daftarHal.map(h => (
                   <a key={h.slug} className="header-link" href={ruteHal(h.slug)} data-aktif={hal === h.slug || undefined}>
-                    {h.menu.label}
+                    {h.nama}
                   </a>
                 ))}
               </nav>
             )}
 
+            {/* Pemilih bahasa: selalu terlihat di bilah atas supaya pengunjung baru
+                menemukannya tanpa mencari; pilihan disimpan per perangkat. */}
+            <div className="pilih-bahasa" role="group" aria-label={LABEL_BAHASA}>
+              <Languages className="size-3.5 text-primary" aria-hidden="true" />
+              <button type="button" data-aktif={bahasa === 'id'} aria-pressed={bahasa === 'id'} onClick={() => pilihBahasa('id')}>
+                ID
+              </button>
+              <button type="button" data-aktif={bahasa === 'en'} aria-pressed={bahasa === 'en'} onClick={() => pilihBahasa('en')}>
+                EN
+              </button>
+            </div>
+
             <a className="header-portfolio" href="/portofolio.html" rel="noopener">
-              Portofolio
+              {t('portfolio')}
             </a>
 
             {tampil('sidePanel') && (
@@ -571,8 +611,8 @@ export function Gallery() {
                 variant="ghost"
                 size="icon"
                 className="theme-control"
-                title="Pengaturan tampilan"
-                aria-label="Pengaturan tampilan"
+                title={t('pengaturan')}
+                aria-label={t('pengaturan')}
                 aria-expanded={panelOpen}
                 data-active={panelOpen}
                 onClick={() => setPanelOpen(v => !v)}
@@ -608,10 +648,10 @@ export function Gallery() {
       )}
 
       {(NOT_CONFIGURED_MESSAGE || loadError) && (
-        <p className="notice" role="alert">{NOT_CONFIGURED_MESSAGE || loadError}</p>
+        <p className="notice" role="alert">{NOT_CONFIGURED_MESSAGE ? t('belumKonfigurasi') : t('galatMuat')}</p>
       )}
 
-      <section ref={panggung} className="scene" aria-label="Carousel gambar 3D" style={{ ...letak('scene'), ...gayaScene }}>
+      <section ref={panggung} className="scene" aria-label={t('sceneLabel')} style={{ ...letak('scene'), ...gayaScene }}>
         {tampil('corridor') && (
           <PerspectiveCorridor
             theme={theme}
@@ -636,7 +676,7 @@ export function Gallery() {
                 <Button
                   variant="ghost"
                   className={`gallery-tile${item.image_url ? '' : ' is-contoh'}${gambarKartu > 1 ? ' is-ganda' : ''}`}
-                  aria-label={`Lihat ${judulKartu(item)}${gambarKartu > 1 ? ` — ${gambarKartu} gambar` : ''}`}
+                  aria-label={`${t('lihat')} ${judulKartu(item)}${gambarKartu > 1 ? ` — ${gambarKartu} ${t('gambar')}` : ''}`}
                   style={{ '--i': index } as CSSProperties}
                   onMouseEnter={() => setHovering(true)}
                   onMouseLeave={() => setHovering(false)}
@@ -675,7 +715,7 @@ export function Gallery() {
               <ImageIcon className="size-5" />
               <span>{isi('emptyGallery')}</span>
               {adminAllowed && (
-                <a className="scene-kosong-tautan" href="/ceopusat" aria-label="Kelola situs" title="Kelola situs">
+                <a className="scene-kosong-tautan" href="/ceopusat" aria-label={t('manageSite')} title={t('manageSite')}>
                   <Settings className="size-3.5" />
                 </a>
               )}
@@ -713,23 +753,23 @@ export function Gallery() {
             size="icon"
             aria-expanded={kontrolBuka}
             aria-controls="kontrol-sisi"
-            aria-label={kontrolBuka ? 'Sembunyikan panel kontrol' : 'Tampilkan panel kontrol'}
-            title={kontrolBuka ? 'Sembunyikan panel kontrol' : 'Tampilkan panel kontrol'}
+            aria-label={kontrolBuka ? t('hidePanel') : t('showPanel')}
+            title={kontrolBuka ? t('hidePanel') : t('showPanel')}
             onClick={() => ubahKontrol(!kontrolBuka)}
           >
-            {kontrolBuka ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
+            {kontrolBuka ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
           </Button>
-          <section id="kontrol-sisi" className="playback" aria-label="Kontrol carousel" inert={!kontrolBuka} style={letak('playback')}>
+          <section id="kontrol-sisi" className="playback" aria-label={t('controlLabel')} inert={!kontrolBuka} style={letak('playback')}>
             {tampil('direction') && (
               <div>
                 <div className="control-label" style={gaya('directionLabel')}>
                   {ada('directionLabel') ? isi('directionLabel') : '\u00a0'}
                 </div>
                 <div className="direction-buttons">
-                  <Button variant="ghost" size="icon" aria-label="Putar ke kiri" title="Putar ke kiri" data-active={direction === 'left'} onClick={() => pilihArah('left')}>
+                  <Button variant="ghost" size="icon" aria-label={t('spinLeft')} title={t('spinLeft')} data-active={direction === 'left'} onClick={() => pilihArah('left')}>
                     <ArrowLeft />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label="Putar ke kanan" title="Putar ke kanan" data-active={direction === 'right'} onClick={() => pilihArah('right')}>
+                  <Button variant="ghost" size="icon" aria-label={t('spinRight')} title={t('spinRight')} data-active={direction === 'right'} onClick={() => pilihArah('right')}>
                     <ArrowRight />
                   </Button>
                 </div>
@@ -744,15 +784,15 @@ export function Gallery() {
                   </div>
                   <span className="speed-value">{speed.toFixed(1)}×</span>
                 </div>
-                <Slider aria-label="Kecepatan putaran" min={0.2} max={3} step={0.1} value={[speed]} onValueChange={v => pilihKecepatan(v[0] ?? 1)} />
+                <Slider aria-label={t('spinSpeed')} min={0.2} max={3} step={0.1} value={[speed]} onValueChange={v => pilihKecepatan(v[0] ?? 1)} />
               </div>
             )}
             {(tampil('direction') || tampil('speed')) && <div className="control-divider" />}
             <Button
               className="pause-control"
               size="icon"
-              aria-label={playing ? 'Jeda putaran' : 'Lanjutkan putaran'}
-              title={playing ? 'Jeda' : 'Lanjutkan'}
+              aria-label={playing ? t('pauseSpin') : t('resumeSpin')}
+              title={playing ? t('pause') : t('resume')}
               onClick={() => ubahPutar(!playing)}
             >
               {playing ? <Pause /> : <Play />}
@@ -783,7 +823,7 @@ export function Gallery() {
               </>
             )}
             {tampil('adminButton') && adminAllowed && (
-              <a className="settings-button" href="/ceopusat" aria-label="Kelola situs" title="Kelola situs di halaman terpisah">
+              <a className="settings-button" href="/ceopusat" aria-label={t('manageSite')} title={t('manageSiteTitle')}>
                 <Settings />
               </a>
             )}
@@ -804,13 +844,13 @@ export function Gallery() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Bagikan ${judulKartu(selected)}`}
-                title="Salin tautan kartu ini"
+                aria-label={`${t('bagikan')} ${judulKartu(selected)}`}
+                title={t('salinTautanKartu')}
                 onClick={() => void bagikan(selected)}
               >
                 <Share2 />
               </Button>
-              <Button variant="ghost" size="icon" data-fokus-awal aria-label="Tutup gambar" title="Tutup (Esc)" onClick={tutupLayar}>
+              <Button variant="ghost" size="icon" data-fokus-awal aria-label={t('tutupGambar')} title={t('tutupEsc')} onClick={tutupLayar}>
                 <X />
               </Button>
             </span>
@@ -820,7 +860,7 @@ export function Gallery() {
               <Karya
                 key={gambarTerpilih[aktifGambar]}
                 src={gambarTerpilih[aktifGambar]}
-                alt={aktifGambar === 0 ? selected.title : `${selected.title} — detail ${aktifGambar}`}
+                alt={aktifGambar === 0 ? judulKartu(selected) : `${judulKartu(selected)} — ${t('detail')} ${aktifGambar}`}
                 prioritas={aktifGambar === 0 ? 'high' : 'auto'}
               />
             ) : (
@@ -839,14 +879,14 @@ export function Gallery() {
             {/* Strip detail hanya muncul bila barisnya punya gambar kedua dan seterusnya. */}
             {gambarTerpilih.length > 1 && (
               <div className="viewer-strip">
-                <div className="viewer-thumbs" role="group" aria-label={`Pilih gambar ${judulKartu(selected)}`}>
+                <div className="viewer-thumbs" role="group" aria-label={`${t('pilihGambar')} ${judulKartu(selected)}`}>
                   {gambarTerpilih.map((src, i) => (
                     <button
                       key={src}
                       type="button"
                       className="viewer-thumb"
                       aria-current={i === aktifGambar ? 'true' : undefined}
-                      aria-label={i === 0 ? 'Gambar utama' : `Detail ${i}`}
+                      aria-label={i === 0 ? t('gambarUtama') : `${t('detail')} ${i}`}
                       onClick={() => setDetailAktif(i)}
                     >
                       <Karya src={src} alt="" buram />
@@ -854,11 +894,11 @@ export function Gallery() {
                   ))}
                 </div>
                 <span className="viewer-nomor">
-                  <Button variant="ghost" size="icon" aria-label="Gambar sebelumnya" onClick={() => geserGambar(-1)}>
+                  <Button variant="ghost" size="icon" aria-label={t('gambarSebelum')} onClick={() => geserGambar(-1)}>
                     <ArrowLeft />
                   </Button>
                   <em>{aktifGambar + 1} / {gambarTerpilih.length}</em>
-                  <Button variant="ghost" size="icon" aria-label="Gambar berikutnya" onClick={() => geserGambar(1)}>
+                  <Button variant="ghost" size="icon" aria-label={t('gambarBerikut')} onClick={() => geserGambar(1)}>
                     <ArrowRight />
                   </Button>
                 </span>

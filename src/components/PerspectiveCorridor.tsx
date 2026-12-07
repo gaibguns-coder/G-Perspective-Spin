@@ -28,6 +28,10 @@ const SUDUT: ReadonlyArray<readonly [number, number, number, number]> = [
 ];
 /** Irisan tipis di antara dua bingkai: makin banyak, makin padat jaring ruangannya. */
 const SUB_IRISAN = 2;
+/** Satu putaran kilau keliling bingkai, dalam milidetik. */
+const LAMA_KILAU = 7000;
+/** Panjang kilau dibanding keliling kotak; sisanya celah dash, bukan bayangan. */
+const KILAU = 0.11;
 /** Jumlah rel kolom di kiri/kanan titik pusat, pada lantai dan langit. */
 const KOLOM_KOTA = 6;
 /** Seberapa jauh rel kolom digambar dari titik pusat (kali setengah tinggi ruangan). */
@@ -251,9 +255,10 @@ export function PerspectiveCorridor({
       // Bingkai kedalaman yang bergerak ke arah penonton: garis solid seperti bilah
       // logam — sisi atas-kiri lebih terang daripada kanan-bawah karena cahaya dianggap
       // datang dari kiri atas — dengan siku yang menempel di titik sudut tiap kotak.
-      // Sapuan kilau berjalan keliling sudah dihapus: bayangan per bingkai adalah
-      // biaya terberat per garis dan terasa sebagai lag di perangkat lambat.
+      // Kilau keliling dipakai ulang dalam bentuk hemat: satu goresan dash per kotak
+      // tanpa shadowBlur, karena bayangan per bingkai adalah biaya terberat per garis.
       ctx.globalAlpha = KECERAHAN_BINGKAI;
+      const fase = (performance.now() % LAMA_KILAU) / LAMA_KILAU;
       for (let i = 0; i < jumlahIrisan; i++) {
         const z = ((i - zOffset + jumlahIrisan) % jumlahIrisan) / jumlahIrisan;
         const scale = Math.pow(z, 2.2) * 1.6;
@@ -303,6 +308,19 @@ export function PerspectiveCorridor({
           ctx.lineTo(px, py + dy * siku);
         }
         ctx.stroke();
+
+        // Kilau hemat: satu goresan pendek yang berjalan keliling bingkai. Offsetnya
+        // digeser per irisan supaya kilau tidak bergerak seirama; dash ganda membuat
+        // celahnya sama panjang, jadi hanya satu titik terang per kotak.
+        const keliling = 2 * (boxW + boxH);
+        const kilau = Math.max(16, keliling * KILAU);
+        ctx.setLineDash([kilau, keliling]);
+        ctx.lineDashOffset = -((fase + i / jumlahIrisan) % 1) * keliling;
+        ctx.strokeStyle = gradienBaja ?? colors.line;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x, y, boxW, boxH);
+        ctx.lineDashOffset = 0;
+        ctx.setLineDash([]);
       }
       ctx.globalAlpha = 1;
     };

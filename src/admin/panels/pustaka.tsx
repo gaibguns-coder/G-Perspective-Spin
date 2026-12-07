@@ -4,6 +4,7 @@ import {
   Check,
   Globe,
   ImageIcon,
+  Languages,
   Link as LinkIcon,
   Loader2,
   Music,
@@ -59,6 +60,8 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
   const [terpilih, setTerpilih] = useState<string | 'baru' | null>(null);
   const [judul, setJudul] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
+  const [judulEn, setJudulEn] = useState('');
+  const [deskripsiEn, setDeskripsiEn] = useState('');
   const [berkas, setBerkas] = useState<File | null>(null);
   const [alamat, setAlamat] = useState('');
   const [tautan, setTautan] = useState('');
@@ -89,6 +92,8 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     setTerpilih(item === 'baru' ? 'baru' : item.id);
     setJudul(item === 'baru' ? '' : item.title);
     setDeskripsi(item === 'baru' ? '' : item.description);
+    setJudulEn(item === 'baru' ? '' : item.title_en);
+    setDeskripsiEn(item === 'baru' ? '' : item.description_en);
     setBerkas(null);
     setAlamat(item === 'baru' ? '' : item.image_ref ?? '');
     setTautan(item === 'baru' ? '' : item.link_url ?? '');
@@ -117,7 +122,7 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
     try {
       const yatim = await saveGalleryItem(
         rapi(aktif),
-        { title: judul, description: deskripsi, file: berkas, removeImage: hapusGambar, url: alamat, link: tautan, details: detail },
+        { title: judul, description: deskripsi, titleEn: judulEn, descriptionEn: deskripsiEn, file: berkas, removeImage: hapusGambar, url: alamat, link: tautan, details: detail },
         nextPosition(items),
       );
       await baca();
@@ -254,6 +259,27 @@ export function PanelGambar({ padaBerubah }: { padaBerubah: () => void }) {
                 <label>
                   Judul
                   <input required maxLength={160} value={judul} onChange={e => setJudul(e.target.value)} />
+                </label>
+                <label>
+                  <span className="ad-form-berkas">
+                    <Languages className="size-3.5" />
+                    Judul (English)
+                  </span>
+                  <input maxLength={160} value={judulEn} onChange={e => setJudulEn(e.target.value)} placeholder="English title" />
+                  <small>
+                    Dibaca pengunjung yang memilih English di bilah atas galeri. Dikosongkan berarti mereka membaca judul
+                    Indonesia di atas.
+                  </small>
+                </label>
+                <label>
+                  <span className="ad-form-berkas">
+                    <Languages className="size-3.5" />
+                    Deskripsi (English)
+                  </span>
+                  <textarea maxLength={5000} value={deskripsiEn} onChange={e => setDeskripsiEn(e.target.value)} placeholder="English description" />
+                  <small>
+                    Cerita versi Inggris di layar penuh. Dikosongkan berarti versi Inggris memakai deskripsi Indonesia.
+                  </small>
                 </label>
                 <label>
                   <span className="ad-form-berkas">

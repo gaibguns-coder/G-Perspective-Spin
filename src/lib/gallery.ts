@@ -6,6 +6,10 @@ export interface GalleryItem {
   id: string;
   title: string;
   description: string;
+  /** Versi Inggris judul (kolom dari 0019); kosong berarti tampil memakai `title`. */
+  title_en: string;
+  /** Versi Inggris deskripsi (kolom dari 0019); kosong berarti tampil memakai `description`. */
+  description_en: string;
   /** Berkas di bucket gallery-images; kosong bila kartu memakai alamat gambar. */
   image_path: string | null;
   position: number;
@@ -74,6 +78,9 @@ export async function listGallery(): Promise<GalleryItem[]> {
   if (error) throw new Error('Galeri tidak dapat dimuat.');
   return (data ?? []).map(item => ({
     ...item,
+    /* Kolom 0019 yang belum ada berarti tanpa terjemahan, bukan galeri rusak. */
+    title_en: typeof item.title_en === 'string' ? item.title_en : '',
+    description_en: typeof item.description_en === 'string' ? item.description_en : '',
     image_ref: item.image_url ?? null,
     image_url: item.image_url || (item.image_path ? publicUrl(IMAGE_BUCKET, item.image_path) : null),
     link_url: item.link_url ?? null,
@@ -131,6 +138,9 @@ export async function signOut() {
 export interface GalleryDraft {
   title: string;
   description: string;
+  /** Versi Inggris keduanya; kosong berarti pengunjung EN melihat teks Indonesia. */
+  titleEn: string;
+  descriptionEn: string;
   file: File | null;
   removeImage: boolean;
   /** Alamat gambar lain (mis. /karya/galeri-3d.png). Mengisi ini mengosongkan unggahan. */
@@ -245,6 +255,8 @@ export async function saveGalleryItem(
   const values = {
     title: draft.title.trim().slice(0, 160),
     description: draft.description.trim().slice(0, 5000),
+    title_en: draft.titleEn.trim().slice(0, 160),
+    description_en: draft.descriptionEn.trim().slice(0, 5000),
     image_path: newPath ?? (draft.removeImage ? null : oldPath),
     image_url: newPath ? null : alamat.slice(0, 600) || null,
     link_url: tautan || null,
@@ -370,6 +382,8 @@ export function demoSlots(jumlah: number = INITIAL_SLOT_COUNT): GalleryItem[] {
     id: `demo-${i + 1}`,
     title: `Gambar ${String(i + 1).padStart(2, '0')}`,
     description: '',
+    title_en: '',
+    description_en: '',
     image_path: null,
     position: i + 1,
     image_url: null,

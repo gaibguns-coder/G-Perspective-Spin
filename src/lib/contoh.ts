@@ -5,6 +5,8 @@
  * foto, bingkai itu otomatis memakai gambar asli.
  */
 
+import { bahasaAktif } from './bahasa';
+
 const LEBAR = 420;
 const TINGGI = 460;
 
@@ -136,12 +138,23 @@ const TEKS: [string, string][] = [
   ['Bidang Prisma', 'Lima bidang tajam dengan tingkat cahaya berbeda, disusun bergeser supaya tidak kaku. Cocok untuk fotografi arsitektur dan produk.'],
 ];
 
+/** Padanan Inggris TEKS untuk pengunjung yang memilih English. */
+const TEKS_EN: [string, string][] = [
+  ['Dusk on the Hill Ridge', 'Three ridgelines receive the last light from a single low point. A layout like this suits travel photography or a large-format print.'],
+  ['Tunnel of Light', 'Nested frames narrowing toward the center, exactly how your works are arranged on this stage. Suits a solo exhibition or a studio archive.'],
+  ['Repeating Ripples', 'Six wave lines fading downward, calm and readable from afar. Suits soft-colored works or archival scans.'],
+  ['City Skyline', 'Nine building blocks with two lit windows, readable even when the card is small. Suits event documentation and urban landscapes.'],
+  ['Orbit Path', 'Oval rings with scattered points of light, the busiest composition of the set. Suits digital works and illustrations.'],
+  ['Prism Fields', 'Five sharp planes with different brightness, offset so the layout never feels rigid. Suits architecture and product photography.'],
+];
+
 const CATATAN = ' — contoh teks, ganti lewat halaman admin.';
+const CATATAN_EN = ' — sample text, replace it from the admin page.';
 
 /** Judul dan deskripsi untuk bingkai yang belum punya foto, supaya layar penuh
  *  tidak menampilkan "Gambar 06 / Belum ada deskripsi." saat masih menunggu kiriman. */
 export function contohTeks(nomor: number): { judul: string; deskripsi: string } {
   const n = Math.max(1, Math.round(nomor));
-  const [judul, cerita] = TEKS[(n - 1) % TEKS.length];
-  return { judul, deskripsi: `${cerita}${CATATAN}` };
+  const [judul, cerita] = bahasaAktif() === 'en' ? TEKS_EN[(n - 1) % TEKS_EN.length] : TEKS[(n - 1) % TEKS.length];
+  return { judul, deskripsi: `${cerita}${bahasaAktif() === 'en' ? CATATAN_EN : CATATAN}` };
 }

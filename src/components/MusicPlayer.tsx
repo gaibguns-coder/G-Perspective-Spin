@@ -18,6 +18,7 @@ import {
 import { Button } from './ui/Button';
 import { Slider } from './ui/Slider';
 import { listSongs, persistSongOrder, type SongItem } from '@/lib/gallery';
+import { t } from '@/lib/bahasa';
 import { NOT_CONFIGURED_MESSAGE } from '@/lib/supabase';
 
 export type { SongItem };
@@ -209,7 +210,7 @@ export function MusicPlayer({
         {isCollapsed ? (
           <button
             onClick={() => setIsCollapsed(false)}
-            title="Buka pemutar musik"
+            title={t('bukaPemutar')}
             className="group flex items-center gap-2 rounded-full border border-border bg-background/90 px-3 py-2 shadow-xl backdrop-blur-md transition-transform hover:bg-secondary/70 active:scale-95"
           >
             <div className="relative flex items-center justify-center">
@@ -217,7 +218,7 @@ export function MusicPlayer({
               {isPlaying && <span className="absolute -top-1 -right-1 size-2 animate-ping rounded-full bg-primary" />}
             </div>
             <span className="max-w-[80px] truncate text-xs font-medium text-foreground sm:max-w-[120px]">
-              {currentSong?.title || 'Musik'}
+              {currentSong?.title || t('musik')}
             </span>
             <div className="rounded-full bg-secondary p-0.5 text-muted-foreground transition-colors group-hover:bg-primary/20 group-hover:text-primary">
               <ChevronRight className="size-3.5" />
@@ -230,34 +231,34 @@ export function MusicPlayer({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              title="Tahan dan geser untuk memindahkan posisi"
+              title={t('geserPosisi')}
               className="flex min-w-0 touch-none cursor-grab items-center gap-1.5 border-b border-border/60 px-1.5 pb-1.5 select-none active:cursor-grabbing"
             >
               <Music className={`size-4 shrink-0 text-primary ${isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '4s' }} />
               <span className="truncate text-[11px] font-medium text-foreground sm:text-xs">
-                {currentSong?.title || 'Memuat...'}
+                {currentSong?.title || t('memuat')}
               </span>
               <GripVertical className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-50" />
             </div>
 
             <div className="scrollbar-none flex items-center gap-1 overflow-x-auto sm:gap-2">
-              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title="Lagu sebelumnya" onClick={prevSong} disabled={songs.length <= 1}>
+              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title={t('laguSebelum')} onClick={prevSong} disabled={songs.length <= 1}>
                 <SkipBack className="size-3.5" />
               </Button>
-              <Button variant="default" size="icon" className="size-7 shrink-0 rounded-full shadow-sm sm:size-8" title={isPlaying ? 'Jeda musik' : 'Putar musik'} onClick={togglePlay}>
+              <Button variant="default" size="icon" className="size-7 shrink-0 rounded-full shadow-sm sm:size-8" title={isPlaying ? t('jedaMusik') : t('putarMusik')} onClick={togglePlay}>
                 {isPlaying ? <Pause className="size-3.5 sm:size-4" /> : <Play className="ml-0.5 size-3.5 sm:size-4" />}
               </Button>
-              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title="Stop musik" onClick={stopSong}>
+              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title={t('stopMusik')} onClick={stopSong}>
                 <Square className="size-3.5" />
               </Button>
-              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title="Lagu berikutnya" onClick={nextSong} disabled={songs.length <= 1}>
+              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title={t('laguBerikut')} onClick={nextSong} disabled={songs.length <= 1}>
                 <SkipForward className="size-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className={`size-7 shrink-0 rounded-full transition-colors ${isLooping ? 'bg-primary/20 font-bold text-primary' : 'text-muted-foreground'}`}
-                title={isLooping ? 'Muter terus aktif (Repeat ON)' : 'Muter terus nonaktif (Repeat OFF)'}
+                title={isLooping ? t('repeatNyala') : t('repeatMati')}
                 onClick={() => setIsLooping(v => !v)}
               >
                 <Repeat className="size-3.5" />
@@ -265,20 +266,20 @@ export function MusicPlayer({
 
               <div className="mx-0.5 h-4 w-px shrink-0 bg-border/60" />
 
-              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title={isMuted ? 'Nyalakan suara (Unmute)' : 'Bisukan suara (Mute)'} onClick={toggleMute}>
+              <Button variant="ghost" size="icon" className="size-7 shrink-0 rounded-full" title={isMuted ? t('unmute') : t('mute')} onClick={toggleMute}>
                 {isMuted || volume === 0 ? <VolumeX className="size-3.5 text-destructive" /> : <Volume2 className="size-3.5 text-primary" />}
               </Button>
               <div className="flex w-14 shrink-0 items-center px-1 sm:w-20">
-                <Slider min={0} max={1} step={0.01} value={[isMuted ? 0 : volume]} onValueChange={handleVolumeChange} aria-label="Volume musik" className="cursor-pointer" />
+                <Slider min={0} max={1} step={0.01} value={[isMuted ? 0 : volume]} onValueChange={handleVolumeChange} aria-label={t('volumeMusik')} className="cursor-pointer" />
               </div>
-              <Button variant="ghost" size="icon" className={`size-7 shrink-0 rounded-full ${showPlaylist ? 'bg-secondary text-primary' : ''}`} title="Daftar lagu" onClick={() => setShowPlaylist(v => !v)}>
+              <Button variant="ghost" size="icon" className={`size-7 shrink-0 rounded-full ${showPlaylist ? 'bg-secondary text-primary' : ''}`} title={t('daftarLagu')} onClick={() => setShowPlaylist(v => !v)}>
                 <ListMusic className="size-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className="ml-0.5 size-7 shrink-0 rounded-full bg-secondary/50 text-muted-foreground hover:text-foreground"
-                title="Perkecil ke samping"
+                title={t('perkecil')}
                 onClick={() => {
                   setIsCollapsed(true);
                   setShowPlaylist(false);
@@ -300,7 +301,7 @@ export function MusicPlayer({
                 {playlistVisible && <span style={playlistStyle}>{playlistTitle} </span>}({songs.length})
               </span>
             </div>
-            {adminAllowed && songs.length > 1 && <span className="pr-9 text-[10px] text-muted-foreground">Tarik untuk mengurutkan</span>}
+            {adminAllowed && songs.length > 1 && <span className="pr-9 text-[10px] text-muted-foreground">{t('tarikUrut')}</span>}
             <Button variant="ghost" size="icon" className="size-6 rounded-full" onClick={() => setShowPlaylist(false)}>
               <X className="size-3" />
             </Button>

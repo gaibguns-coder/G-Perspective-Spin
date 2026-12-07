@@ -70,6 +70,16 @@ export function PanelTeks() {
                   onChange={e => teksBaru(key, { text: e.target.value })}
                 />
               </Baris>
+              <Baris label="Teks Inggris" petunjuk="Untuk pengunjung yang memilih English; kosong berarti membaca teks Indonesia di atas.">
+                <input
+                  type="text"
+                  maxLength={240}
+                  value={t.en}
+                  disabled={!t.visible}
+                  placeholder="English text"
+                  onChange={e => teksBaru(key, { en: e.target.value })}
+                />
+              </Baris>
               <Baris label="Nama di konsol" petunjuk="Hanya untuk memudahkan mencari baris ini.">
                 <input type="text" maxLength={60} value={t.label} onChange={e => aturLabel(key, e.target.value)} />
               </Baris>
@@ -237,6 +247,13 @@ export function PanelHalaman() {
                   value={h.menu.label}
                   onChange={label => menuBaru(kunciHal(h.slug), { label })}
                 />
+                <Isian
+                  label="Nama pada menu (English)"
+                  petunjuk="Kosong berarti bilah atas versi Inggris memakai nama di atas."
+                  max={60}
+                  value={h.menu.en}
+                  onChange={en => menuBaru(kunciHal(h.slug), { en })}
+                />
                 <Baris label="Alamat" petunjuk="Dibuka dari bilah atas, tanpa memuat ulang halaman.">
                   <span className="ad-hal-alamat">
                     <code>{ruteHal(h.slug)}</code>
@@ -254,6 +271,13 @@ export function PanelHalaman() {
                   onChange={text => teksBaru(kunciJudul(h.slug), { text })}
                 />
                 <Isian
+                  label="Judul halaman (English)"
+                  petunjuk="Kosong berarti versi Inggris memakai judul Indonesia."
+                  max={160}
+                  value={h.judul.en}
+                  onChange={en => teksBaru(kunciJudul(h.slug), { en })}
+                />
+                <Isian
                   label="Warna judul"
                   petunjuk="Kosong berarti ikut warna teks tema."
                   jenis="warna"
@@ -268,6 +292,14 @@ export function PanelHalaman() {
                   max={5000}
                   value={h.isi.text}
                   onChange={text => teksBaru(kunciIsi(h.slug), { text })}
+                />
+                <Isian
+                  label="Isi halaman (English)"
+                  petunjuk="Kosong berarti versi Inggris memakai isi Indonesia."
+                  jenis="uraian"
+                  max={5000}
+                  value={h.isi.en}
+                  onChange={en => teksBaru(kunciIsi(h.slug), { en })}
                 />
                 <Baris label="Urutan dan bahaya">
                   <span className="ad-hal-aksi">

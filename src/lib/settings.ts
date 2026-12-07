@@ -155,6 +155,8 @@ export function slugDariAlamat(): string | null {
 export interface TextSetting {
   label: string;
   text: string;
+  /** Versi Inggris untuk pengunjung yang memilih English; kosong = pakai `text`. */
+  en: string;
   /** Kosong berarti ikut warna teks tema (varibel CSS --foreground). */
   color: string;
   /** Kosong berarti ikut font bawaan situs. */
@@ -163,6 +165,8 @@ export interface TextSetting {
 }
 export interface MenuSetting {
   label: string;
+  /** Versi Inggris nama menu untuk baris `hal:` yang tampil di bilah atas. */
+  en: string;
   hint: string;
   on: boolean;
   /** Alamat bilah atas untuk baris berawalan `taut:`; kosong berarti baris itu bukan tautan. */
@@ -303,13 +307,14 @@ export function fontStackOf(name: string): string | undefined {
 const teks = (label: string, text: string, extra?: Partial<TextSetting>): TextSetting => ({
   label,
   text,
+  en: '',
   color: '',
   font: '',
   visible: true,
   ...extra,
 });
 
-const menu = (label: string, hint: string, on = true, link = '', adminOnly = false): MenuSetting => ({ label, hint, on, link, adminOnly });
+const menu = (label: string, hint: string, on = true, link = '', adminOnly = false): MenuSetting => ({ label, en: '', hint, on, link, adminOnly });
 
 export const DEFAULT_SETTINGS = {
   texts: {
@@ -512,6 +517,8 @@ export function gabung(
   motion?: Record<string, unknown> | null,
   info?: Record<string, unknown> | null,
   blockRows?: unknown,
+  enTextRows?: unknown,
+  enMenuRows?: unknown,
 ): SiteContent {
   const hasil = kontenBawaan();
   const str = (v: unknown, fallback: string) => (typeof v === 'string' && v ? v : fallback);
@@ -537,6 +544,7 @@ export function gabung(
     hasil.texts[key] = {
       label: str(row.label, dasar.label),
       text: typeof row.body === 'string' ? row.body : dasar.text,
+      en: typeof row.body_en === 'string' ? row.body_en : dasar.en,
       color: typeof row.color === 'string' ? row.color : '',
       font: typeof row.font === 'string' ? row.font : '',
       visible: bool(row.visible, true),
@@ -552,6 +560,7 @@ export function gabung(
     const dasar = lama ?? menu(key, '');
     hasil.menus[key] = {
       label: str(row.label, dasar.label),
+      en: typeof row.label_en === 'string' ? row.label_en : dasar.en,
       hint: str(row.hint, dasar.hint),
       on: bool(row.enabled, true),
       // Kolom dari 0009: selama migrasi belum dijalankan nilainya tidak ada, dan
@@ -561,6 +570,18 @@ export function gabung(
     };
   }
   hasil.menus = ikutUrutan(hasil.menus, urutanMenu);
+
+  /* Terjemahan Inggris datang dari kueri terpisah (kolom dari 0019). Kueri utama tidak
+     menyebut kolomnya, jadi migrasi yang belum dijalankan hanya kehilangan terjemahan,
+     bukan memutus seluruh muatan konten. */
+  for (const row of Array.isArray(enTextRows) ? (enTextRows as Record<string, unknown>[]) : []) {
+    const key = String(row.key ?? '');
+    if (hasil.texts[key] && typeof row.body_en === 'string') hasil.texts[key].en = row.body_en;
+  }
+  for (const row of Array.isArray(enMenuRows) ? (enMenuRows as Record<string, unknown>[]) : []) {
+    const key = String(row.key ?? '');
+    if (hasil.menus[key] && typeof row.label_en === 'string') hasil.menus[key].en = row.label_en;
+  }
 
   const tema = appearance?.theme;
   if (tema === 'dark' || tema === 'light') hasil.appearance.theme = tema;
@@ -633,7 +654,7 @@ async function coba<T>(jalan: PromiseLike<{ data: T | null; error: unknown }>, f
 
 export async function loadContent(): Promise<SiteContent> {
   if (NOT_CONFIGURED_MESSAGE) return kontenBawaan();
-  const [textRows, menuRows, appearance, motion, info, blockRows] = await Promise.all([
+  const [textRows, menuRows, appearance, motion, info, blockRows, enTextRows, enMenuRows] = await Promise.all([
     coba(supabase.from('site_texts').select('key,label,body,color,font,visible,position').order('position'), null),
     // `select('*')`, bukan daftar kolom: selama migrasi 0009 belum dijalankan, meminta
     // kolom yang belum ada akan menggagalkan seluruh baris menu, bukan hanya kolomnya.
@@ -642,8 +663,11 @@ export async function loadContent(): Promise<SiteContent> {
     coba(supabase.from('site_motion').select('*').eq('id', 1).maybeSingle(), null),
     coba(supabase.from('site_info').select('*').eq('id', 1).maybeSingle(), null),
     coba(supabase.from('site_blocks').select('key,label,hint,x,y,scale,z,position').order('position'), null),
+    // Kolom terjemahan 0019 dibaca lewat kueri tersendiri: gagal hanya berarti tanpa EN.
+    coba(supabase.from('site_texts').select('key,body_en'), null),
+    coba(supabase.from('site_menus').select('key,label_en'), null),
   ]);
-  return gabung(textRows, menuRows, appearance, motion, info, blockRows);
+  return gabung(textRows, menuRows, appearance, motion, info, blockRows, enTextRows, enMenuRows);
 }
 
 /**
@@ -828,6 +852,25 @@ export async function saveContent(next: SiteContent): Promise<void> {
     if (error) gagal.push(`tautan — ${sebabGalat(error)}`);
   }
 
+  // Terjemahan Inggris ditulis menyusul dengan batch sendiri, meniru `tautan`: bila
+  // migrasi 0019 belum dijalankan, hanya label "terjemahan" yang gagal dan seluruh
+  // konten Indonesia tetap tersimpan. Semua kunci ikut di-upsert (bukan hanya yang
+  // terisi) supaya isian yang dikosongkan admin benar-benar dibersihkan.
+  const terjemahTeks = Object.keys(next.texts).map(key => ({
+    key,
+    body_en: next.texts[key].en,
+    updated_at: waktu,
+  }));
+  const terjemahMenu = Object.keys(next.menus).map(key => ({
+    key,
+    label_en: next.menus[key].en,
+    updated_at: waktu,
+  }));
+  const { error: galatTeksEn } = await supabase.from('site_texts').upsert(terjemahTeks, { onConflict: 'key' });
+  if (galatTeksEn) gagal.push(`terjemahan teks — ${sebabGalat(galatTeksEn)}`);
+  const { error: galatMenuEn } = await supabase.from('site_menus').upsert(terjemahMenu, { onConflict: 'key' });
+  if (galatMenuEn) gagal.push(`terjemahan menu — ${sebabGalat(galatMenuEn)}`);
+
   // Halaman atau tautan yang dihapus di konsol harus ikut hilang dari database: upsert
   // saja tidak pernah menghapus baris. Hanya kunci buatan admin yang disentuh di sini.
   for (const [tabel, dipakai, awalan] of [
@@ -856,6 +899,8 @@ export interface Preferensi
     Partial<Pick<Motion, 'direction' | 'speed' | 'autoplay'>> {
   /** Bilah kontrol sisi terbuka atau ditutup di perangkat ini. */
   kontrolSisi?: boolean;
+  /** Bahasa tampilan yang dipilih pengunjung di perangkat ini. */
+  bahasa?: 'id' | 'en';
 }
 
 export function bacaPreferensi(): Preferensi {
