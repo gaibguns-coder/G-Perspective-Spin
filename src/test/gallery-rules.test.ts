@@ -413,8 +413,9 @@ describe('bilah kontrol sisi yang menempel di garis kaki', () => {
     /* Sisa geometri lama harus benar-benar hilang, kalau tidak ia menang atas aturan baru. */
     expect(CSS).not.toMatch(/\.playback \{[^}]*margin: 20px auto/);
     expect(CSS).not.toMatch(/\.playback \{[^}]*width: min\(560px/);
-    /* Pembatas antar kelompok ikut berbaring, bukan berdiri. */
-    expect(CSS).toMatch(/\.control-divider \{[^}]*width: 100%;\s*\n\s*height: 1\.5px/);
+    /* Pembatas antar kelompok ikut berbaring dengan kembangnya sendiri, bukan berdiri. */
+    expect(CSS).toMatch(/\.control-divider \{[^}]*width: 100%;\s*\n\s*height: 5px/);
+    expect(CSS).toMatch(/\.control-divider \{[^}]*mask-image: linear-gradient\(90deg, transparent/);
     expect(CSS).not.toMatch(/\.control-divider \{[^}]*height: 26px/);
   });
 
