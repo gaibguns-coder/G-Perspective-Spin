@@ -481,16 +481,22 @@ h1 {
   align-items: stretch;
   transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
 }
-/* Ditutup = bilahnya meluncur keluar, tutupnya tinggal di tempat. Dua transform
-   berlawanan memakai variabel yang sama, jadi tidak ada angka yang bisa geser. */
+/* Ditutup = seluruh kolom tenggelam sebesar badannya: tutup yang tadinya di
+   puncak kini duduk rata DI ATAS garis kaki, dan badannya tersembunyi di bawah
+   garis itu (opacity 0 + visibility). 100% = tinggi kolom penuh, dikurangi 26px
+   tinggi tutup — satu angka untuk tinggi tutup, dipakai aturan .kontrol-tutup
+   juga, jadi tidak ada pasangan angka yang bisa geser. Saat dibuka, transform
+   kembali ke nol: tutup naik ke puncak bersama isi kolom yang muncul di bawahnya. */
 .kontrol[data-buka='tutup'] {
-  transform: translateX(var(--lebar-kontrol));
-}
-.kontrol[data-buka='tutup'] .kontrol-tutup {
-  transform: translateX(calc(-1 * var(--lebar-kontrol)));
+  transform: translateY(calc(100% - 26px));
 }
 .kontrol[data-buka='tutup'] .playback {
   opacity: 0;
+  visibility: hidden;
+  /* Saat menutup: badan memudar dulu, visibility menyusul setelahnya supaya
+     animasi tenggelam masih terlihat. Saat membuka, transisi basis yang berlaku
+     (visibility 0s): badan langsung ada dan ikut naik dari garis. */
+  transition: opacity 0.3s ease, visibility 0s 0.3s;
 }
 .kontrol-tutup {
   width: 100%;
@@ -530,7 +536,8 @@ h1 {
   align-items: stretch;
   gap: 10px;
   opacity: 0.72;
-  transition: opacity 0.55s ease;
+  /* visibility 0s: saat membuka, badan langsung ada lalu memudar naik dari garis. */
+  transition: opacity 0.55s ease, visibility 0s;
 }
 .playback:hover,
 .playback:focus-within {

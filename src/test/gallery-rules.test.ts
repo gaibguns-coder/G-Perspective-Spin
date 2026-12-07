@@ -470,9 +470,14 @@ describe('bilah kontrol sisi yang menempel di garis kaki', () => {
     /* `letak()` menulis transform inline ke .playback; kalau animasi juga di sana,
        ia kalah dan bilahnya diam total di ponsel maupun desktop. */
     expect(TSX).toMatch(/className="playback"[^>]*style=\{letak\('playback'\)\}/);
-    /* Meluncur keluar selebar rail saja: variabel celah lama tidak boleh tersisa. */
-    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \{\s*\n\s*transform: translateX\(var\(--lebar-kontrol\)\)/);
-    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \.kontrol-tutup \{\s*\n\s*transform: translateX\(calc\(-1 \* var\(--lebar-kontrol\)\)\)/);
+    /* Ditutup = kolom tenggelam sebesar badannya: tutup duduk rata di garis kaki,
+       bukan mengapung di puncak rail yang tak terlihat (100% - 26px tinggi tutup). */
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \{\s*\n\s*transform: translateY\(calc\(100% - 26px\)\)/);
+    expect(CSS).not.toMatch(/\.kontrol\[data-buka='tutup'\] \.kontrol-tutup \{/);
+    /* Badan rail saat tertutup benar-benar lenyap (bukan cuma pudar), dan saat
+       membuka visibility lepas seketika supaya isinya ikut naik dari garis. */
+    expect(CSS).toMatch(/\.kontrol\[data-buka='tutup'\] \.playback \{\s*\n\s*opacity: 0;\s*\n\s*visibility: hidden/);
+    expect(CSS).toMatch(/\.playback \{[^}]*transition: opacity 0\.55s ease, visibility 0s/);
     expect(CSS).not.toMatch(/--lebar-tuas|--celah-kontrol/);
     expect(CSS).not.toMatch(/\.playback\[data-buka='tutup'\]/);
   });
