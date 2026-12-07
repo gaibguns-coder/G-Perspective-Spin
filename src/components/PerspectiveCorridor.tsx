@@ -19,10 +19,6 @@ const NUM_RAYS = 56;
 const NUM_SLICES = 28;
 /** Bingkai kedalaman digambar pada kecerahan tetap; jarak diatur gradiennya saja. */
 const KECERAHAN_BINGKAI = 0.8;
-/** Satu kilau berjalan keliling kotak selama ini. */
-const LAMA_KILAU = 7000;
-/** Lebar sapuan kilau, sebagai pecahan keliling kotak. */
-const KILAU = 0.11;
 /** Keempat pojok kotak: [pakai sisi-x, pakai sisi-y, arah siku-x, arah siku-y]. */
 const SUDUT: ReadonlyArray<readonly [number, number, number, number]> = [
   [0, 0, 1, 1],
@@ -254,10 +250,10 @@ export function PerspectiveCorridor({
 
       // Bingkai kedalaman yang bergerak ke arah penonton: garis solid seperti bilah
       // logam — sisi atas-kiri lebih terang daripada kanan-bawah karena cahaya dianggap
-      // datang dari kiri atas — dengan siku yang menempel di titik sudut tiap kotak dan
-      // satu kilau yang berjalan keliling seperti pantulan saat kotaknya maju.
+      // datang dari kiri atas — dengan siku yang menempel di titik sudut tiap kotak.
+      // Sapuan kilau berjalan keliling sudah dihapus: bayangan per bingkai adalah
+      // biaya terberat per garis dan terasa sebagai lag di perangkat lambat.
       ctx.globalAlpha = KECERAHAN_BINGKAI;
-      const fase = (performance.now() % LAMA_KILAU) / LAMA_KILAU;
       for (let i = 0; i < jumlahIrisan; i++) {
         const z = ((i - zOffset + jumlahIrisan) % jumlahIrisan) / jumlahIrisan;
         const scale = Math.pow(z, 2.2) * 1.6;
@@ -269,7 +265,6 @@ export function PerspectiveCorridor({
         const y = vy - boxH / 2;
         const kanan = x + boxW;
         const bawah = y + boxH;
-        const keliling = 2 * (boxW + boxH);
         const sisi = Math.min(boxW, boxH);
 
         ctx.setLineDash([]);
@@ -308,28 +303,6 @@ export function PerspectiveCorridor({
           ctx.lineTo(px, py + dy * siku);
         }
         ctx.stroke();
-
-        /* Kilau: satu sapuan pendek yang berpindah keliling kotak. Halo lebarnya
-           memberi efek cahaya yang jatuh di logam, intinya garis terang di tengah;
-           keduanya satu dash panjang, bukan jahitan, jadi bilahnya tetap terbaca
-           solid. Bayangan kanvas hanya untuk perangkat kelas atas. */
-        const kilau = Math.max(16, keliling * KILAU);
-        ctx.setLineDash([kilau, keliling]);
-        ctx.lineDashOffset = -((fase + i / jumlahIrisan) % 1) * keliling;
-        ctx.strokeStyle = gradienBaja ?? colors.line;
-        if (!ketat) {
-          ctx.shadowColor = colors.glow;
-          ctx.shadowBlur = 6;
-          ctx.globalAlpha = KECERAHAN_BINGKAI * 0.3;
-          ctx.lineWidth = 3.5;
-          ctx.strokeRect(x, y, boxW, boxH);
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = KECERAHAN_BINGKAI;
-        }
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(x, y, boxW, boxH);
-        ctx.lineDashOffset = 0;
-        ctx.setLineDash([]);
       }
       ctx.globalAlpha = 1;
     };

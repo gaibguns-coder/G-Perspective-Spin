@@ -336,19 +336,16 @@ describe('bingkai logam koridor dan satu layar yang meregang', () => {
     expect(KANVAS).toMatch(/const siku = Math\.max\(5, Math\.min\(sisi \* 0\.16, 30\)\)/);
   });
 
-  it('kilau berjalan sebagai satu sapuan: halo lebar lalu inti terang', () => {
-    expect(KANVAS).toMatch(/const fase = \(performance\.now\(\) % LAMA_KILAU\) \/ LAMA_KILAU/);
-    /* Panjang kilau mengikuti keliling kotak supaya sapuan jauh tidak terlihat sebagai
-       garis penuh yang melompat, dan tetap lebih panjang dari satu tusukan. */
-    expect(KANVAS).toMatch(/const kilau = Math\.max\(16, keliling \* KILAU\)/);
-    expect(KANVAS).toMatch(/ctx\.setLineDash\(\[kilau, keliling\]\)/);
-    expect(KANVAS).toMatch(/ctx\.lineDashOffset = -\(\(fase \+ i \/ jumlahIrisan\) % 1\) \* keliling/);
-    expect(KANVAS).toMatch(/ctx\.shadowBlur = 6;\s*\n\s*ctx\.globalAlpha = KECERAHAN_BINGKAI \* 0\.3;\s*\n\s*ctx\.lineWidth = 3\.5/);
-    expect(KANVAS).toMatch(/ctx\.lineWidth = 1\.6;\s*\n\s*ctx\.strokeRect\(x, y, boxW, boxH\)/);
-    /* Bayangan kanvas adalah biaya terberat: halo hanya untuk perangkat penuh. */
-    expect(KANVAS).toMatch(/if \(!ketat\) \{\s*\n\s*ctx\.shadowColor = colors\.glow;/);
-    /* Dash yang tertinggal menular ke sinar pada bingkai berikutnya kalau tidak ditutup. */
-    expect(KANVAS).toMatch(/ctx\.lineDashOffset = 0;\s*\n\s*ctx\.setLineDash\(\[\]\);\s*\n\s*\}\s*\n\s*ctx\.globalAlpha = 1/);
+  it('bingkai solid tanpa sapuan kilau berjalan: biaya lag dihapus', () => {
+    /* Kilau keliling memakai bayangan per bingkai — biaya terberat per garis dan
+       terasa lag di perangkat lambat, jadi seluruh mekanismenya wajib absen. */
+    expect(KANVAS).not.toMatch(/LAMA_KILAU|KILAU\b|const kilau|lineDashOffset|const fase = /);
+    expect(KANVAS).not.toMatch(/shadowBlur = 6/);
+    /* Tidak ada dash panjang tersisa di bingkai; `setLineDash([])` adalah penutupan. */
+    expect(KANVAS).not.toMatch(/setLineDash\(\[[^\]]/);
+    /* Halo tebal 3,5px dan strokeRect ekstra ikut hilang: bingkai kembali normal. */
+    expect(KANVAS).not.toMatch(/lineWidth = 3\.5/);
+    expect(KANVAS).not.toMatch(/lineWidth = 1\.6/);
   });
 
   it('kedua sisi logam memakai profil pudar yang sama seperti sinar', () => {
