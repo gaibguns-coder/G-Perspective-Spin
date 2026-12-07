@@ -30,6 +30,12 @@ const SUDUT: ReadonlyArray<readonly [number, number, number, number]> = [
   [0, 1, 1, -1],
   [1, 1, -1, -1],
 ];
+/** Irisan tipis di antara dua bingkai: makin banyak, makin padat jaring ruangannya. */
+const SUB_IRISAN = 2;
+/** Jumlah rel kolom di kiri/kanan titik pusat, pada lantai dan langit. */
+const KOLOM_KOTA = 6;
+/** Seberapa jauh rel kolom digambar dari titik pusat (kali setengah tinggi ruangan). */
+const JANGKAUAN_REL = 3.2;
 
 const paksa = (nilai: number, bawah: number, atas: number) =>
   Number.isFinite(nilai) ? Math.min(atas, Math.max(bawah, nilai)) : bawah;
@@ -77,6 +83,8 @@ export function PerspectiveCorridor({
     const ketat = tingkat !== 'penuh';
     const jumlahSinar = ketat ? NUM_RAYS / 2 : NUM_RAYS;
     const jumlahIrisan = ketat ? NUM_SLICES / 2 : NUM_SLICES;
+    const jumlahSub = ketat ? 1 : SUB_IRISAN;
+    const jumlahKolom = ketat ? 4 : KOLOM_KOTA;
     /* Bayangan kanvas adalah biaya terberat per garis, dan hasilnya hanya sapuan lembut
        selebar 4 px yang di layar kecil tenggelam oleh gradien itu sendiri. */
     const bayangan = ketat ? 0 : isDark ? 4 : 3;
@@ -184,6 +192,65 @@ export function PerspectiveCorridor({
       }
       ctx.stroke();
       ctx.shadowBlur = 0;
+
+      /* ── Ruangan ─────────────────────────────────────────────────────────────
+         Titik dunia (wx, wy) pada bidang lantai/langit dipetakan ke layar dengan
+         s yang sama seperti bingkai, sehingga setiap pertemuan jatuh PERSIS di
+         tepi kotak dan di rel kolomnya — kota kecil lahir dari geometri, bukan
+         dari tebakan posisi. Kedalaman tetap diatur gradien tunggal yang sama. */
+      const setengahTinggi = height / 2;
+      const langkahKolom = width / 2 / (jumlahKolom + 0.5);
+      ctx.strokeStyle = radialGradient ?? colors.line;
+      ctx.lineWidth = 0.75;
+      ctx.globalAlpha = KECERAHAN_BINGKAI * 0.5;
+
+      // Irisan tipis di antara bingkai: kotak konsentris yang mengalir bersama.
+      ctx.beginPath();
+      for (let i = 0; i < jumlahIrisan; i++) {
+        for (let k = 1; k <= jumlahSub; k++) {
+          const z = (((i - zOffset + jumlahIrisan) % jumlahIrisan) + k / (jumlahSub + 1)) / jumlahIrisan;
+          const s = Math.pow(z, 2.2) * 1.6;
+          if (s <= 0.02) continue;
+          ctx.rect(vx - (width * s) / 2, vy - (height * s) / 2, width * s, height * s);
+        }
+      }
+      ctx.stroke();
+
+      // Rel kolom lantai-langit: lurus dari titik hilang, jadi gridnya benang lurus.
+      ctx.beginPath();
+      for (let j = -jumlahKolom; j <= jumlahKolom; j++) {
+        const wx = j * langkahKolom;
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + wx * JANGKAUAN_REL, vy + setengahTinggi * JANGKAUAN_REL);
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + wx * JANGKAUAN_REL, vy - setengahTinggi * JANGKAUAN_REL);
+      }
+      ctx.stroke();
+
+      // Kota kecil: persegi mungil di setiap pertemuan rel × tepi kotak.
+      ctx.globalAlpha = KECERAHAN_BINGKAI * 0.6;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = radialGradient ?? colors.line;
+      ctx.beginPath();
+      for (let i = 0; i < jumlahIrisan; i++) {
+        for (let k = 0; k <= jumlahSub; k++) {
+          const z = (((i - zOffset + jumlahIrisan) % jumlahIrisan) + k / (jumlahSub + 1)) / jumlahIrisan;
+          const s = Math.pow(z, 2.2) * 1.6;
+          if (s <= 0.04) continue;
+          const kota = Math.max(1.4, (width / 2) * s * 0.011);
+          const setengah = kota / 2;
+          const lantai = vy + setengahTinggi * s;
+          const langit = vy - setengahTinggi * s;
+          for (let j = -jumlahKolom; j <= jumlahKolom; j++) {
+            const px = vx + j * langkahKolom * s;
+            ctx.rect(px - setengah, lantai - setengah, kota, kota);
+            ctx.rect(px - setengah, langit - setengah, kota, kota);
+          }
+        }
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
 
       // Bingkai kedalaman yang bergerak ke arah penonton: garis solid seperti bilah
       // logam — sisi atas-kiri lebih terang daripada kanan-bawah karena cahaya dianggap

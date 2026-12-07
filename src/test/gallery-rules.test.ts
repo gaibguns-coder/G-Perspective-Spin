@@ -379,6 +379,32 @@ describe('bingkai logam koridor dan satu layar yang meregang', () => {
     expect(TSX).toMatch(/el\.style\.setProperty\('--skala-tinggi'/);
     expect(TSX).toMatch(/new ResizeObserver\(ukur\)/);
   });
+
+  it('ruangan: irisan tipis, rel kolom, dan kota kecil di setiap pertemuan', () => {
+    /* Pemetaan s harus sama persis dengan bingkai; kalau beda rumus, kotak kecil
+       akan meleset dari pertemuan garis dan jaringnya terlihat miring/malas. */
+    const pemetaan = [...KANVAS.matchAll(/Math\.pow\(z, 2\.2\) \* 1\.6;/g)].length;
+    expect(pemetaan, 'ruangan dan bingkai wajib memakai rumus s yang sama').toBeGreaterThanOrEqual(3);
+    expect(KANVAS).toMatch(/ctx\.rect\(vx - \(width \* s\) \/ 2, vy - \(height \* s\) \/ 2, width \* s, height \* s\)/);
+    expect(KANVAS).toMatch(/ctx\.lineTo\(vx \+ wx \* JANGKAUAN_REL, vy \+ setengahTinggi \* JANGKAUAN_REL\)/);
+    expect(KANVAS).toMatch(/ctx\.lineTo\(vx \+ wx \* JANGKAUAN_REL, vy - setengahTinggi \* JANGKAUAN_REL\)/);
+    expect(KANVAS).toMatch(/ctx\.rect\(px - setengah, lantai - setengah, kota, kota\)/);
+    expect(KANVAS).toMatch(/ctx\.rect\(px - setengah, langit - setengah, kota, kota\)/);
+    /* Kota digambar sekali sebagai satu jalur: fill lalu stroke, bukan ribuan strokeRect. */
+    expect(KANVAS).toMatch(/ctx\.fill\(\);\s*\n\s*ctx\.stroke\(\);\s*\n\s*ctx\.globalAlpha = 1;/);
+    /* Isi kotak memakai gradien yang sama, bukan warna latar (yang hitam). */
+    expect(KANVAS).toMatch(/ctx\.fillStyle = radialGradient \?\? colors\.line;/);
+  });
+
+  it('ruangan tetap satu gradien dan berunduk di bawah bingkai', () => {
+    /* Disiplin satu gradien: hanya dua pemanggilan createRadialGradient — gradien
+       utama dan buatGradien(); lapisan apa pun tidak boleh punya gradien kedua. */
+    expect([...KANVAS.matchAll(/createRadialGradient\(/g)].length).toBe(2);
+    /* Lapisan ruangan digambar sebelum lingkaran bingkai supaya bingkai tetap di atas. */
+    expect(KANVAS.indexOf('Kota kecil')).toBeLessThan(KANVAS.indexOf('Bingkai kedalaman yang bergerak'));
+    expect(KANVAS).toMatch(/const jumlahSub = ketat \? 1 : SUB_IRISAN;/);
+    expect(KANVAS).toMatch(/const jumlahKolom = ketat \? 4 : KOLOM_KOTA;/);
+  });
 });
 
 describe('bilah kontrol sisi yang menempel di garis kaki', () => {
