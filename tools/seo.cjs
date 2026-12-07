@@ -69,8 +69,14 @@ function terbaru(calon, buang = () => false) {
     }
     for (const nama of readdirSync(p)) {
       const anak = join(p, nama);
-      if (EKSI.test(anak) && !buang(nama)) waktu = Math.max(waktu, statSync(anak).mtimeMs);
-      else if (statSync(anak).isDirectory()) jalan(anak, true);
+      const s = statSync(anak);
+      /* Folder uji dilewati: berkasnya tidak ikut dibangun ke halaman, jadi
+         mengubahnya tidak boleh menaikkan tanggal yang dijanjikan ke mesin pencari. */
+      if (s.isDirectory()) {
+        if (nama !== 'test') jalan(anak, true);
+        continue;
+      }
+      if (EKSI.test(anak) && !buang(nama)) waktu = Math.max(waktu, s.mtimeMs);
     }
   };
   for (const p of calon) jalan(p, false);
@@ -79,14 +85,22 @@ function terbaru(calon, buang = () => false) {
 
 const hanyaGaleri = (nama) => MILIK_PORTOFOLIO.test(nama);
 
+/* Jalur dari --tambah hanya didaftarkan kalau berkasnya benar-benar ada di `public/`
+   atau `dist/`. Alamat yang lolos tanpa sumber menjawab 404 di server, dan beberapa
+   alamat mati membuat mesin pencari berhenti mempercayai seluruh peta alamat. */
+const tambahan = tambah
+  .map(lok => ({ lok: `${asal}${lok}`, sumber: [join('public', lok), join('dist', lok)] }))
+  .filter(e => {
+    const ada = e.sumber.some(s => existsSync(join(AKAR, s)));
+    if (!ada) console.warn(`seo: ${e.lok} dibuang — ${e.sumber.join(' atau ')} tidak ada`);
+    return ada;
+  });
+
 /** Hanya berkas dan jalur yang benar-benar ada di server. */
 const entri = [
   { lok: `${asal}/`, sumber: ['index.html', 'vite.config.ts', 'src'], buang: hanyaGaleri },
   { lok: `${asal}/portofolio.html`, sumber: ['portofolio.html', 'src/portofolio.ts', 'src/portofolio.css'] },
-  ...tambah.map(lok => ({
-    lok: `${asal}${lok}`,
-    sumber: [join('public', lok), join('dist', lok)],
-  })),
+  ...tambahan,
 ];
 
 function baris(e) {

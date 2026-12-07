@@ -1,5 +1,16 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import {
@@ -436,8 +447,13 @@ describe('berkas untuk mesin pencari', () => {
   it('konsol ditutup dari indeks dan peta alamatnya ditunjuk', () => {
     expect(robots).toContain('Disallow: /ceopusat');
     expect(robots).toContain('Allow: /');
-    expect(robots).toContain('Sitemap: ');
-    expect(robots.match(/Sitemap: (\S+)/)![1]).toBe('https://g-perspective-spin-c6vh82w25x7.qoder.website/sitemap.xml');
+    /* Kedua baris Sitemap wajib ada dan berurutan: `.xml` utama, `.txt` cadangan.
+       Menguji satu baris pertama saja membuat yang kedua boleh hilang tanpa ketahuan. */
+    const ditunjuk = [...robots.matchAll(/^Sitemap: (\S+)$/gm)].map(m => m[1]);
+    expect(ditunjuk).toEqual([
+      'https://g-perspective-spin-c6vh82w25x7.qoder.website/sitemap.xml',
+      'https://g-perspective-spin-c6vh82w25x7.qoder.website/peta-alamat.txt',
+    ]);
   });
 
   it('tanggal perubahan berasal dari berkas, bukan dari jam saat skrip jalan', () => {
@@ -466,6 +482,35 @@ describe('berkas untuk mesin pencari', () => {
     const baris = teks.split(String.fromCharCode(10)).filter(Boolean);
     expect(baris).toEqual(lok);
     for (const alamat of baris) expect(alamat.startsWith('https://')).toBe(true);
+  });
+
+  it('jalur tambahan tanpa berkas sumber dibuang, bukan dikirim sebagai 404', () => {
+    /* Dijalankan pada salinan di folder sementara: tools/seo.cjs menulis relatif
+       terhadap foldernya sendiri, jadi uji ini tidak bisa merusak public/ yang asli. */
+    const sementara = mkdtempSync(join(tmpdir(), 'seo-uji-'));
+    try {
+      mkdirSync(join(sementara, 'tools'), { recursive: true });
+      mkdirSync(join(sementara, 'public'), { recursive: true });
+      copyFileSync(join(AKAR, 'tools', 'seo.cjs'), join(sementara, 'tools', 'seo.cjs'));
+      writeFileSync(join(sementara, 'public', 'ada.html'), '<!doctype html>', 'utf8');
+      const jalan = spawnSync(process.execPath, [
+        join(sementara, 'tools', 'seo.cjs'),
+        'https://contoh.test',
+        '--tambah=/ada.html,/typo.html',
+      ], { encoding: 'utf8' });
+      expect(jalan.status, jalan.stderr).toBe(0);
+      const peta = readFileSync(join(sementara, 'public', 'sitemap.xml'), 'utf8');
+      expect(peta).toContain('<loc>https://contoh.test/ada.html</loc>');
+      expect(peta).not.toContain('typo.html');
+      /* Dibuang diam-diam sama buruknya dengan dikirim: penerbit tidak tahu jalur
+         yang baru saja ia tulis tidak masuk peta alamat. */
+      expect(jalan.stderr).toContain('typo.html');
+      const baris = readFileSync(join(sementara, 'public', 'peta-alamat.txt'), 'utf8')
+        .split(String.fromCharCode(10)).filter(Boolean);
+      expect(baris).toEqual([...peta.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]));
+    } finally {
+      rmSync(sementara, { recursive: true, force: true });
+    }
   });
 
   it('tanpa alamat kanonis halaman dianggap duplikat oleh mesin pencari', () => {
