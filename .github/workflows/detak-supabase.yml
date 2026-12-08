@@ -4,23 +4,22 @@ name: Detak Supabase
 # satu-satunya yang dihitung adalah permintaan nyata ke project — bukan kunjungan
 # ke halaman statis. Galeri ini memanggil select() ke gallery_items, site_texts,
 # site_menus, site_blocks, site_motion, dan site_info setiap kali dibuka, jadi
-# memuatnya sekali sehari sudah merupakan kueri sungguhan.
+# memuatnya sehari dua kali sudah merupakan kueri sungguhan.
 #
 # Sengaja TANPA rahasia: tidak ada kunci yang dibaca dari .env atau disimpan di
 # GitHub Secrets. Peramban yang menjalankan skrip halaman sendilah yang memakai
 # kunci publishable yang memang sudah ada di bundel publik.
 
-# Dua kali sehari, jam 03:23 dan 15:23 WIB. `timezone` membuat cron dibaca sebagai
-# WIB dan bukan UTC; Jakarta tidak memakai DST jadi angkanya tidak pernah bergeser.
-# Renggang 12 jam dan bukan jam bulat: dokumen GitHub menyebut event schedule bisa
-# terlambat saat runner sibuk — terutama di awal jam — dan kalau terlalu padat
-# sebagian antrean bisa dibuang sama sekali. Satu detak yang hilang tidak apa-apa
-# selama yang lain masuk, karena ambang Supabase enam hari, bukan satu hari.
-timezone: Asia/Jakarta
-
+# Dua kali sehari, jam 03:23 dan 15:23 WIB. `timezone` duduk di dalam entri schedule
+# (bukan kunci top-level) supaya cron dibaca sebagai WIB dan bukan UTC; Jakarta tidak
+# memakai DST jadi angkanya tidak pernah bergeser. Renggang 12 jam dan bukan jam
+# bulat: dokumen GitHub menyebut event schedule bisa terlambat saat runner sibuk —
+# terutama di awal jam — dan kalau terlalu padat sebagian antrean bisa dibuang sama
+# sekali. Satu detak yang hilang tidak apa-apa karena ambang Supabase enam hari.
 on:
   schedule:
     - cron: '23 3,15 * * *'
+      timezone: Asia/Jakarta
   workflow_dispatch:
   # Mengubah berkas ini sendiri langsung menguji jalur runner. Detak yang rusak jadi
   # ketahuan pada hari ia disunting, bukan enam hari kemudian saat project tertidur.
