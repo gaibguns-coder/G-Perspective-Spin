@@ -43,6 +43,7 @@ jobs:
     steps:
       - name: Situs menjawab 200
         run: |
+          echo "Dideteksi dari: $GITHUB_EVENT_NAME — run #$GITHUB_RUN_NUMBER." >> "$GITHUB_STEP_SUMMARY"
           kode=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 45 "$SITUS") || exit 1
           echo "Situs membalas \`$kode\`." >> "$GITHUB_STEP_SUMMARY"
           if [ "$kode" != "200" ]; then
