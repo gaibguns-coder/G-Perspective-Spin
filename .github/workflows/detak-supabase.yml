@@ -1,0 +1,87 @@
+name: Detak Supabase
+
+# Project Supabase tier gratis ditangguhkan setelah ±7 hari tanpa aktivitas, dan
+# satu-satunya yang dihitung adalah permintaan nyata ke project — bukan kunjungan
+# ke halaman statis. Galeri ini memanggil select() ke gallery_items, site_texts,
+# site_menus, site_blocks, site_motion, dan site_info setiap kali dibuka, jadi
+# memuatnya sekali sehari sudah merupakan kueri sungguhan.
+#
+# Sengaja TANPA rahasia: tidak ada kunci yang dibaca dari .env atau disimpan di
+# GitHub Secrets. Peramban yang menjalankan skrip halaman sendilah yang memakai
+# kunci publishable yang memang sudah ada di bundel publik.
+
+on:
+  schedule:
+    - cron: '56 9 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: detak-supabase
+  cancel-in-progress: true
+
+jobs:
+  detak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITUS: https://g-perspective-spin-c6vh82w25x7.qoder.website/
+
+    steps:
+      - name: Situs menjawab 200
+        run: |
+          kode=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 45 "$SITUS") || exit 1
+          echo "Situs membalas \`$kode\`." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$kode" != "200" ]; then
+            echo "::error::Situs membalas $kode, bukan 200 — periksa rilis Qoder Sites sebelum menyalahkan detak ini."
+            exit 1
+          fi
+
+      - name: Siapkan peramban
+        id: chrome
+        run: |
+          for b in google-chrome-stable google-chrome chromium chromium-browser; do
+            if command -v "$b" > /dev/null 2>&1; then
+              echo "bin=$b" >> "$GITHUB_OUTPUT"
+              echo "memakai $b bawaan runner" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          # Runner Ubuntu selalu membawa Chrome; jalur ini hanya jaring pengaman
+          # bila citra berubah, dan kalau ini pun gagal langkah berikutnya berhenti
+          # dengan pesan yang jelas — bukan diam-diam tanpa aktivitas.
+          npx --yes @puppeteer/browsers install chrome@stable > /tmp/unduh.log 2>&1 || {
+            tail -n 5 /tmp/unduh.log
+            echo "::error::Chrome tidak ada di runner dan gagal dipasang."
+            exit 1
+          }
+          bin=$(find "$HOME" -type f -name chrome -path '*chrome-linux64*' 2>/dev/null | head -n 1)
+          if [ -z "$bin" ]; then
+            echo "::error::Chrome hasil pemasangan tidak ditemukan."
+            exit 1
+          fi
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          echo "memakai Chrome hasil pemasangan" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Muat galeri sampai datanya masuk
+        env:
+          CHROME: ${{ steps.chrome.outputs.bin }}
+        run: |
+          dom="$RUNNER_TEMP/dom-detak.html"
+          "$CHROME" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --hide-scrollbars --no-first-run \
+            --user-data-dir="$RUNNER_TEMP/profil-detak" \
+            --virtual-time-budget=20000 --dump-dom "$SITUS" > "$dom"
+          gambar=$(grep -o '/karya/[a-z0-9-]*\.png' "$dom" | wc -l)
+          judul=$(grep -c 'Website Toko Daring\|Website Portal Properti\|Website Game Browser' "$dom")
+          echo "gambar_karya=$gambar dan judul_dari_basis=$judul" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$gambar" -lt 5 ]; then
+            echo "::error::Halaman ter-render tetapi hanya memuat $gambar gambar karya — kueri Supabase tidak sampai, jadi project ini tidak akan dihitung aktif."
+            exit 1
+          fi
+          if [ "$judul" -lt 1 ]; then
+            echo "::error::Tidak ada judul karya dari database yang muncul di DOM; yang tampil kemungkinan besar hanya bingkai contoh."
+            exit 1
+          fi
+          echo "Detak tercatat: $gambar kartu karya dimuat dari Supabase." >> "$GITHUB_STEP_SUMMARY"
