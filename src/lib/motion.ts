@@ -10,8 +10,10 @@ export const FAKTOR_KURSI = 0.18;
 export const LAJU_EASE = 3.2;
 /** Derajat per detik ketika pengali kecepatan berada di 1×. */
 export const DEG_PER_DETIK = 8;
-/** Setengah sudut kincin pada slot terbanyak; dipakai sebagai pengali jarak. */
-const JARAK_PAS = 105;
+/** Setengah sudut kincin pada slot terbanyak; dipakai sebagai pengali jarak.
+ *  Angkanya = setengah `--lebar-pelat` di styles.css supaya kartu bersentuhan
+ *  rapi pada pelat 8:5, bukan pada kotak tegak yang lama. */
+const JARAK_PAS = 144;
 /** Kedalaman perspektif panggung sebelum admin mengubahnya. */
 export const PERSPECTIVE_DASAR = 1600;
 /**

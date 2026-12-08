@@ -172,6 +172,7 @@ textarea {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 23px;
+  white-space: nowrap;
 }
 .brand-icon {
   color: var(--primary);
@@ -277,7 +278,7 @@ h1 {
   /* Skala dasar per lebar layar dikalikan angka panggung dari dashboard dan
      perbandingan tinggi panggung sungguhan terhadap tinggi rancangan, lalu
      dimiringkan sesuai sudut lihat admin. */
-  --orbit-dasar: 0.55;
+  --orbit-dasar: 0.72;
   transform: scale(calc(var(--orbit-dasar) * var(--panggung, 1) * var(--skala-tinggi, 1)))
     rotateX(var(--tilik, -17deg));
 }
@@ -289,18 +290,24 @@ h1 {
   position: relative;
   transform-style: preserve-3d;
 }
+/* Ukuran pelat ditulis sekali di sini: 8:5 sama persis dengan rasio berkas
+   /karya/*.png, jadi `object-fit: cover` tidak lagi memotong tepi gambar —
+   dulu kotak 210x230 yang tegak hanya menyisakan irisan tengah 57% lebar,
+   dan itulah yang membuat semua karya terlihat gepeng. */
 .carousel-position {
+  --lebar-pelat: 288px;
+  --tinggi-pelat: 180px;
   position: absolute;
-  width: 210px;
-  height: 230px;
-  left: -105px;
-  top: -115px;
+  width: var(--lebar-pelat);
+  height: var(--tinggi-pelat);
+  left: calc(var(--lebar-pelat) / -2);
+  top: calc(var(--tinggi-pelat) / -2);
   transform-style: preserve-3d;
 }
 
 .gallery-tile {
-  width: 210px;
-  height: 230px;
+  width: var(--lebar-pelat);
+  height: var(--tinggi-pelat);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -312,7 +319,7 @@ h1 {
   border-left-color: var(--logam-tile-kiri);
   border-right-color: var(--logam-tile-kanan);
   border-bottom-color: var(--logam-tile-bawah);
-  border-radius: 0;
+  border-radius: 5px;
   background: var(--card);
   color: var(--muted-foreground);
   box-shadow:
@@ -327,6 +334,10 @@ h1 {
   cursor: pointer;
   padding: 0;
   overflow: hidden;
+  /* Sisi belakang kartu tidak pernah ditampilkan: pada cincin 360° separuh kartu
+     membelakangi penonton, dan tanpa aturan ini tulisannya terlihat seperti cermin. */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   white-space: normal;
 }
 .gallery-tile:hover,
@@ -406,7 +417,7 @@ h1 {
   right: -13px;
   bottom: -13px;
   width: 62%;
-  height: 60%;
+  height: 46%;
   border-right: 1.5px solid color-mix(in srgb, var(--primary) 42%, transparent);
   border-bottom: 1.5px solid color-mix(in srgb, var(--primary) 30%, transparent);
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 22%, transparent));
@@ -446,6 +457,16 @@ h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Kartu yang tidak disorot sedikit diredupkan supaya yang sedang dilihat naik
+   ke depan tanpa perlu memindahkan gambar: satu filter, di GPU, tanpa bayangan. */
+.gallery-tile img {
+  filter: brightness(0.9) saturate(0.94);
+  transition: filter calc(var(--lama-sorot, 1400ms) * 0.5) ease;
+}
+.gallery-tile:hover img,
+.gallery-tile:focus-visible img {
+  filter: brightness(1.04) saturate(1.06);
 }
 .scene-bottom {
   position: absolute;
@@ -739,13 +760,24 @@ a.settings-button:hover {
   text-align: right;
 }
 .viewer-image {
-  /* Bingkai gambar diminta lebih dulu, sisanya untuk bilah bawah. Gambar di dalamnya
-     tetap utuh karena object-fit: contain, jadi tidak pernah terpotong. */
-  flex: 0 1 52svh;
+  /* Bingkai mengikuti rasio gambar (8:5), bukan tinggi panggung: dengan `contain`
+     di dalam kotak lebar, gambar 1600x900 cuma memenuhi ±58% lebar dan terlihat
+     mengapit kosong — sekarang kanvasnya seukuran foto sehingga tepi bercahaya
+     benar-benar memeluk gambar. */
+  flex: 0 1 auto;
+  align-self: center;
+  width: min(100%, calc(58svh * 1.6));
+  aspect-ratio: 8 / 5;
   min-height: 24svh;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--card) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 26%, transparent),
+    0 0 44px -20px color-mix(in oklab, var(--primary) 65%, transparent);
 }
 /* Bidang gulir di bawah gambar: thumbnail, judul, dan cerita bergerak di sini
    sementara kepala dan gambar di atasnya tetap diam. */
@@ -810,11 +842,11 @@ a.settings-button:hover {
 .viewer-thumb {
   position: relative;
   flex: 0 0 auto;
-  width: 104px;
-  height: 66px;
+  width: 112px;
+  height: 70px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 5px;
   overflow: hidden;
   cursor: pointer;
   background: color-mix(in oklab, var(--muted) 45%, transparent);
@@ -945,9 +977,17 @@ a.settings-button:hover {
 @media (max-width: 640px) {
   .gallery-header {
     height: 74px;
+    padding: 0 4%;
+    gap: 10px;
   }
   .brand {
-    font-size: 17px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  /* Jumlah foto sudah dibaca di kaki halaman; di bilah sempit ia hanya
+     bertumpuk dengan nama merek. */
+  .header-count {
+    display: none;
   }
   .header-caption {
     display: none;
@@ -963,7 +1003,7 @@ a.settings-button:hover {
     perspective: calc(1300px * var(--perspektif, 1));
   }
   .carousel-orbit {
-    --orbit-dasar: 0.29;
+    --orbit-dasar: 0.26;
     top: 46%;
   }
   /* Bilah kontrol di ponsel: rail-nya disempitkan supaya kincin tetap punya
@@ -2061,6 +2101,12 @@ a.settings-button:hover {
    animasi ia diam pada opacity bawaannya — tampilan nyaris tidak berubah. */
 :is([data-fx='hemat'], [data-fx='minimal']) .gallery-tile::before {
   animation: none;
+}
+
+/* Redup-terang saat disorot hanyalah filter per kartu; pada tangga bawah hasilnya
+   tetap terbaca tanpa itu, jadi 15 lapis filter di GPU dilepas. */
+:is([data-fx='hemat'], [data-fx='minimal']) .gallery-tile img {
+  filter: none;
 }
 
 :is([data-fx='hemat'], [data-fx='minimal']) :is(.viewer-chip, .gallery-tile.is-contoh .tile-label) {

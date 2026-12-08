@@ -527,7 +527,7 @@ describe('berkas untuk mesin pencari', () => {
 
   it('skrip pemuat dinaikkan versinya supaya pengunjung lama mengambil berkas baru', () => {
     const sw = baca('public/sw.js');
-    expect(sw).toContain("const NAMA_CACHE = 'gspin-v21'");
+    expect(sw).toContain("const NAMA_CACHE = 'gspin-v22'");
     /* Daftar yang diunduh di muka harus benar-benar ada: satu path salah membuat
        `cache.addAll` gagal dan pemasangan luring tidak menyimpan apa-apa. */
     const daftar = [...sw.matchAll(/'(\/(?:karya|icons)\/[^']+|\/[a-z0-9.-]+\.(?:png|html|webmanifest))'/g)].map(m => m[1]);

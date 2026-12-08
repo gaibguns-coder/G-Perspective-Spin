@@ -575,7 +575,7 @@ export function Gallery() {
           </span>
           <div className="flex items-center gap-3">
             {ada('photoLabel') && (
-              <span className="text-xs text-muted-foreground" style={gaya('photoLabel')}>
+              <span className="header-count text-xs text-muted-foreground" style={gaya('photoLabel')}>
                 <strong className="text-sm font-semibold text-foreground">{String(count).padStart(2, '0')}</strong> {isi('photoLabel')}
               </span>
             )}
