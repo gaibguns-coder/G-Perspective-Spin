@@ -3,8 +3,8 @@ name: Detak Supabase
 # Project Supabase tier gratis ditangguhkan setelah ±7 hari tanpa aktivitas, dan
 # satu-satunya yang dihitung adalah permintaan nyata ke project — bukan kunjungan
 # ke halaman statis. Galeri ini memanggil select() ke gallery_items, site_texts,
-# site_menus, site_blocks, site_motion, dan site_info setiap kali dibuka, jadi
-# memuatnya sehari dua kali sudah merupakan kueri sungguhan.
+# site_menus, site_blocks, site_motion, site_appearance, dan songs setiap kali
+# dibuka, jadi memuatnya sehari dua kali sudah merupakan kueri sungguhan.
 #
 # Sengaja TANPA rahasia: tidak ada kunci yang dibaca dari .env atau disimpan di
 # GitHub Secrets. Peramban yang menjalankan skrip halaman sendilah yang memakai
