@@ -363,6 +363,9 @@ h1 {
 .gallery-tile.is-belakang {
   backface-visibility: visible;
   -webkit-backface-visibility: visible;
+  /* Pelat belakang cuma dekorasi: `inert` dipasang dari loop putaran, dan baris ini
+     menjaga peramban tanpa dukungan `inert` agar tetap tidak bisa disentuh. */
+  pointer-events: none;
 }
 .gallery-tile.is-belakang::after {
   content: '';

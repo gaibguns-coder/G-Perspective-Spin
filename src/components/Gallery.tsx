@@ -300,13 +300,19 @@ export function Gallery() {
           const pelat = tiles[i] as HTMLElement;
           const kartu = pelat.firstElementChild as HTMLElement | null;
           /* Sisi jauh tidak lagi dihilangkan: kartu dibalik menjadi pelat gelap supaya
-             lingkaran terbaca utuh, dan `.is-belakang::after` menutupi teks cermin. */
+             lingkaran terbaca utuh, dan `.is-belakang::after` menutupi teks cermin.
+             Pelat ikut dikunci (`inert`) supaya tidak bisa disentuh atau ditab. */
           const hadap = Math.cos((tileAngle * Math.PI) / 180);
-          kartu?.classList.toggle('is-belakang', hadap < 0);
+          const gelap = hadap < 0;
+          if (kartu && kartu.classList.contains('is-belakang') !== gelap) {
+            kartu.classList.toggle('is-belakang', gelap);
+            kartu.toggleAttribute('inert', gelap);
+          }
           /* Redup tambahan khusus pelat, nol tepat di 90° supaya kartu tidak melompat
-             saat berpindah sisi; barisan depan tetap seterang pengaturan Gerak. */
+             saat berpindah sisi; barisan depan tetap seterang pengaturan Gerak.
+             Konstanta 0.75 = lantai kecerahan pelat 25% di titik terjauh. */
           pelat.style.opacity = (
-            Math.min(1, tileOpacity(tileAngle, m.fadePct)) * (1 - 0.55 * Math.max(0, -hadap))
+            Math.min(1, tileOpacity(tileAngle, m.fadePct)) * (1 - 0.75 * Math.max(0, -hadap))
           ).toFixed(2);
         }
       }
