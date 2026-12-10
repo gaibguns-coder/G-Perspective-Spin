@@ -106,6 +106,7 @@ const LABEL_GERAK: Record<string, string> = {
   corridorEdgePct: 'Sisa terang tepi',
   detailAuto: 'Ganti gambar otomatis',
   detailSec: 'Jeda ganti gambar',
+  headerDot: 'Titik status bilah atas',
 };
 
 type Baris = Record<string, unknown>;

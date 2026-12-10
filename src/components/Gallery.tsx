@@ -498,6 +498,9 @@ export function Gallery() {
   const halamanAktif = hal === null ? null : semuaHal.find(h => h.slug === hal) ?? null;
   const namaHalAktif = hal === null ? '' : daftarHal.find(h => h.slug === hal)?.nama ?? '';
   const membuka = hal !== null;
+  /* Isi bilah atas: nama halaman kustom, atau teks status putaran di galeri. Titik
+     kedip tidak pernah berdiri sendiri — tanpa teks, seluruh rentang tidak dirender. */
+  const teksBilah = membuka ? namaHalAktif : ada(statusKey) ? isi(statusKey) : '';
 
   function pilihTheme(next: 'dark' | 'light') {
     setTheme(next);
@@ -579,16 +582,12 @@ export function Gallery() {
               <span style={gaya('brand')}>{isi('brand')}</span>
             )}
           </div>
-          <span className="header-caption">
-            <i className={`header-kedip${playing ? ' is-jalan' : ''}`} aria-hidden="true" />
-            {membuka
-              ? namaHalAktif
-              : ada('statusRunning') || ada('statusPaused')
-                ? playing
-                  ? isi('statusRunning')
-                  : isi('statusPaused')
-                : ''}
-          </span>
+          {teksBilah && (
+            <span className="header-caption">
+              {m.headerDot && <i className={`header-kedip${playing ? ' is-jalan' : ''}`} aria-hidden="true" />}
+              {teksBilah}
+            </span>
+          )}
           <div className="flex items-center gap-3">
             {ada('photoLabel') && (
               <span className="header-count text-xs text-muted-foreground" style={gaya('photoLabel')}>

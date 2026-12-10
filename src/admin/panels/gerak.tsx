@@ -206,6 +206,15 @@ export function PanelGerak() {
             />
           </Grup>
 
+          <Grup judul="Bilah atas" petunjuk="Baris paling atas galeri: logo, teks status, penghitung, dan bahasa.">
+            <Baris
+              label="Titik status berkedip"
+              petunjuk="Titik kecil di depan tulisan “Sedang berputar” atau “Dijeda”. Dimatikan bila bilah atas ingin bersih."
+            >
+              <Sakelar checked={m.headerDot} onChange={headerDot => gerakBaru({ headerDot })} label="Titik status berkedip" />
+            </Baris>
+          </Grup>
+
           <Grup
             judul="Gradasi latar koridor"
             petunjuk="Atur sendiri seberapa cepat garis perspektif dan bingkai kotak memudar. Semua angka disimpan sebagai satu baris di site_motion."

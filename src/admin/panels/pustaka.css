@@ -435,9 +435,6 @@
 }
 
 .ad-lagu-baris {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   padding: 5px 0;
   border-bottom: 1px dashed color-mix(in srgb, var(--border) 65%, transparent);
 }
@@ -446,13 +443,160 @@
   border-bottom: 0;
 }
 
-.ad-lagu-judul {
-  font-size: 12.5px;
+.ad-lagu-baris.is-mati .ad-lagu-nama {
+  opacity: 0.5;
+}
+
+.ad-lagu-kepala {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-lagu-nomor {
+  font: 600 10.5px/1 ui-monospace, monospace;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 5px;
+  flex: none;
+}
+
+.ad-lagu-nama {
+  display: block;
   flex: 1;
   min-width: 0;
+}
+
+.ad-lagu-nama strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Satu baris petunjuk: durasi, format, ukuran, laju, tanggal unggah, kredit. */
+.ad-lagu-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+}
+
+.ad-lagu-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+/* Kotak detail: label kecil di atas, nilai di bawahnya, rata kiri per kolom. */
+.ad-lagu-rinci {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 9px 14px;
+  margin: 7px 0 3px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
+.ad-lagu-rinci dt {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.ad-lagu-rinci dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--foreground);
+}
+
+.ad-lagu-rinci dd strong {
+  font-weight: 600;
+}
+
+.ad-lagu-rinci dd span {
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+
+.ad-lagu-rinci code {
+  font: 500 10.5px/1.4 ui-monospace, monospace;
+  word-break: break-all;
+}
+
+.ad-lagu-rinci a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--primary);
+}
+
+.ad-lagu-ubah {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 3px 7px;
+  cursor: pointer;
+}
+
+.ad-lagu-ubah:hover:not(:disabled) {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+
+.ad-lagu-ubah:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ad-lagu-kredit input {
+  font: inherit;
+  font-size: 11.5px;
+  width: 100%;
+  min-width: 0;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+
+.ad-lagu-kredit input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+}
+
+.ad-lagu-tuas {
+  display: inline-flex;
+  flex: none;
+  margin-left: 2px;
+}
+
+.ad-lagu-aksi .is-terbalik {
+  transform: rotate(180deg);
 }
 
 .ad-lagu-sunting {

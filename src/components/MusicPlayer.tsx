@@ -348,6 +348,8 @@ export function MusicPlayer({
                     {adminAllowed && <GripVertical className="size-3 shrink-0 text-muted-foreground" />}
                     <span className="w-4 font-mono text-[10px] text-muted-foreground">{idx + 1}.</span>
                     <span className="truncate">{song.title}</span>
+                    {/* Kredit pencipta diisi dari konsol; baris tanpa kredit tetap satu baris. */}
+                    {song.artist && <span className="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">{song.artist}</span>}
                   </div>
                   {active && isPlaying && <span className="size-2 shrink-0 animate-ping rounded-full bg-primary" />}
                 </button>

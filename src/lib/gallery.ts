@@ -29,6 +29,15 @@ export interface SongItem {
   file_path: string;
   file_url: string;
   position: number;
+  /** Kolom 0020: panjang lagu dalam milidetik; null berarti belum terukur. */
+  duration_ms: number | null;
+  /** Kolom 0020: ukuran berkas dalam byte; null untuk baris lama yang belum disinkronkan. */
+  file_size: number | null;
+  /** Kolom 0020: pencipta/penyanyi untuk kredit; dipisahkan dari nama file saat unggah. */
+  artist: string;
+  /** Kolom 0020: false berarti lagu tetap tersimpan tetapi tidak diputar ke pengunjung. */
+  enabled: boolean;
+  created_at: string;
 }
 
 const IMAGE_BUCKET = 'gallery-images';
@@ -89,18 +98,44 @@ export async function listGallery(): Promise<GalleryItem[]> {
   }));
 }
 
-export async function listSongs(): Promise<SongItem[]> {
-  const { data, error } = await supabase
-    .from('songs')
-    .select('id,title,file_path,file_url,position')
-    .order('position', { ascending: true })
-    .order('created_at', { ascending: true });
+const SONG_KOLOM = 'id,title,file_path,file_url,position,duration_ms,file_size,artist,enabled,created_at';
+const SONG_KOLOM_LAMA = 'id,title,file_path,file_url,position';
 
-  if (error) return [];
-  return (data ?? []).map(song => ({
-    ...song,
-    file_url: song.file_url || publicUrl(SONG_BUCKET, song.file_path),
+/**
+ * Daftar lagu. `semua` dipakai konsol: baris yang dimatikan tetap harus terlihat di
+ * sana supaya bisa dinyalakan lagi, sementara pengunjung hanya mendapat yang aktif.
+ */
+function petakanLagu(baris: Record<string, unknown>[] | null): SongItem[] {
+  return (baris ?? []).map(row => ({
+    id: row.id as string,
+    title: (row.title as string) ?? '',
+    file_path: (row.file_path as string) ?? '',
+    file_url: (row.file_url as string) || publicUrl(SONG_BUCKET, (row.file_path as string) ?? ''),
+    position: (row.position as number) ?? 0,
+    duration_ms: (row.duration_ms as number | null) ?? null,
+    file_size: (row.file_size as number | null) ?? null,
+    artist: (row.artist as string) ?? '',
+    enabled: row.enabled !== false,
+    created_at: (row.created_at as string) ?? '',
   }));
+}
+
+/**
+ * Daftar lagu. `semua` dipakai konsol: baris yang dimatikan tetap harus terlihat di
+ * sana supaya bisa dinyalakan lagi, sementara pengunjung hanya mendapat yang aktif.
+ */
+export async function listSongs(opts: { semua?: boolean } = {}): Promise<SongItem[]> {
+  const penuh = await (opts.semua
+    ? supabase.from('songs').select(SONG_KOLOM).order('position', { ascending: true }).order('created_at', { ascending: true })
+    : supabase.from('songs').select(SONG_KOLOM).eq('enabled', true).order('position', { ascending: true }).order('created_at', { ascending: true })
+  );
+  if (!penuh.error) return petakanLagu(penuh.data as Record<string, unknown>[] | null);
+
+  /* Galat di sini berarti kolom 0020 belum ada di proyek ini; jatuh ke kueri lama
+     supaya musik pengunjung tidak ikut lenyap hanya karena migrasi tertunda. */
+  const lama = await supabase.from('songs').select(SONG_KOLOM_LAMA).order('position', { ascending: true }).order('created_at', { ascending: true });
+  if (lama.error) return [];
+  return petakanLagu(lama.data as Record<string, unknown>[] | null);
 }
 
 export async function checkAdminAccess(): Promise<boolean> {
@@ -303,6 +338,42 @@ export async function verifyAudioHeader(file: File): Promise<boolean> {
   return isMp3 || isWav || isOgg || isFlac || isM4a || isWebm;
 }
 
+/**
+ * Durasi dibaca peramban lewat `loadedmetadata`: panjang berkas diketahui tanpa
+ * mengunduh seluruh file, jadi unggahan 25 MB tetap cepat. Berkas tertentu (sebagian
+ * OGG/FLAC) melaporkan `Infinity` — dikembalikan null supaya konsol bisa mengukurnya
+ * lagi, bukan menyimpan angka palsu.
+ */
+function durasiDari(src: string, beres?: () => void): Promise<number | null> {
+  return new Promise(resolve => {
+    const el = document.createElement('audio');
+    const tutup = (nilai: number | null) => {
+      beres?.();
+      resolve(nilai);
+    };
+    el.preload = 'metadata';
+    el.onloadedmetadata = () =>
+      tutup(Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration * 1000) : null);
+    el.onerror = () => tutup(null);
+    window.setTimeout(() => tutup(null), 15000);
+    el.src = src;
+  });
+}
+
+export const ukurDurasiBerkas = (file: File) => {
+  const src = URL.createObjectURL(file);
+  return durasiDari(src, () => URL.revokeObjectURL(src));
+};
+
+export const ukurDurasiTautan = (url: string) => durasiDari(url);
+
+/** "Artis – Judul.mp3" dipisah menjadi kredit dan judul; satu nama tetap utuh. */
+export function bagiJudulArtis(nama: string): { title: string; artist: string } {
+  const cocok = nama.split(/\s+[–—-]\s+/);
+  if (cocok.length < 2) return { title: nama, artist: '' };
+  return { artist: cocok[0].slice(0, 120), title: cocok.slice(1).join(' - ').slice(0, 160) };
+}
+
 export async function uploadSongs(files: FileList | File[], startPos: number): Promise<number> {
   let position = startPos;
   for (const musicFile of Array.from(files)) {
@@ -319,7 +390,9 @@ export async function uploadSongs(files: FileList | File[], startPos: number): P
     const rawExt = musicFile.name.split('.').pop()?.toLowerCase() ?? 'mp3';
     const safeExt = ALLOWED_AUDIO_EXT.includes(rawExt) ? rawExt : 'mp3';
     const safeName = `${crypto.randomUUID()}.${safeExt}`;
-    const cleanTitle = musicFile.name.replace(/\.[^/.]+$/, '').trim().slice(0, 160) || 'Lagu Tanpa Judul';
+    const namaBersih = musicFile.name.replace(/\.[^/.]+$/, '').trim() || 'Lagu Tanpa Judul';
+    const { title: cleanTitle, artist } = bagiJudulArtis(namaBersih);
+    const durasi = await ukurDurasiBerkas(musicFile);
 
     const { error: uploadErr } = await supabase.storage
       .from(SONG_BUCKET)
@@ -330,10 +403,14 @@ export async function uploadSongs(files: FileList | File[], startPos: number): P
     if (uploadErr) throw new Error(`Gagal mengunggah "${musicFile.name}".`);
 
     const { error: insertErr } = await supabase.from('songs').insert({
-      title: cleanTitle,
+      title: cleanTitle.slice(0, 160),
+      artist,
       file_path: safeName,
       file_url: publicUrl(SONG_BUCKET, safeName),
       position,
+      duration_ms: durasi,
+      file_size: Math.min(musicFile.size, 26214400),
+      enabled: true,
     });
     if (insertErr) {
       const yatim = await removeFiles(SONG_BUCKET, [safeName]);
@@ -366,6 +443,38 @@ export async function persistSongOrder(songs: SongItem[]) {
       .filter(({ song, order }) => song.position !== order)
       .map(({ song, order }) => supabase.from('songs').update({ position: order }).eq('id', song.id)),
   );
+}
+
+/** Menyimpan satu detail lagu (durasi, ukuran, kredit, tuas) tanpa menyentuh yang lain. */
+export async function simpanDetailLagu(
+  id: string,
+  ubah: { durationMs?: number | null; fileSize?: number | null; artist?: string; enabled?: boolean },
+): Promise<void> {
+  const values: Record<string, unknown> = {};
+  if (ubah.durationMs !== undefined) values.duration_ms = ubah.durationMs;
+  if (ubah.fileSize !== undefined) values.file_size = ubah.fileSize;
+  if (ubah.artist !== undefined) values.artist = ubah.artist.trim().slice(0, 120);
+  if (ubah.enabled !== undefined) values.enabled = ubah.enabled;
+  if (!Object.keys(values).length) return;
+  const { error } = await supabase.from('songs').update(values).eq('id', id);
+  if (error) throw new Error('Detail lagu gagal disimpan.');
+}
+
+/**
+ * Ukuran berkas dari bucket songs. Dipakai untuk melengkapi baris yang diunggah
+ * sebelum kolom `file_size` ada, tanpa mengunduh audionya.
+ */
+export async function listSongSizes(): Promise<Record<string, number>> {
+  const { data, error } = await supabase.storage
+    .from(SONG_BUCKET)
+    .list('', { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+  if (error || !data) return {};
+  const out: Record<string, number> = {};
+  for (const berkas of data) {
+    const ukuran = (berkas.metadata as { size?: number } | undefined)?.size;
+    if (typeof ukuran === 'number' && ukuran > 0) out[berkas.name] = ukuran;
+  }
+  return out;
 }
 
 export function nextPosition(items: readonly { position: number }[]) {

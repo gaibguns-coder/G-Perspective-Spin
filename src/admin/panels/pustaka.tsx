@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   Check,
+  ChevronDown,
+  Clock,
+  ExternalLink,
   Globe,
   ImageIcon,
   Languages,
@@ -14,27 +17,33 @@ import {
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Save,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Switch } from '@/components/ui/Switch';
 import {
   deleteGalleryItem,
   deleteSong,
   listGallery,
+  listSongSizes,
   listSongs,
   nextPosition,
   renameSong,
   saveGalleryItem,
+  simpanDetailLagu,
   tautanJudul,
+  ukurDurasiTautan,
   uploadSongs,
   type GalleryItem,
   type SongItem,
 } from '@/lib/gallery';
+import { bitrateLagu, durasiLagu, formatLagu, ringkasLagu, ukuranBerkas, umurLagu, tanggalLagu, detikLagu } from '@/lib/lagu';
 import { useBilah } from '../bilah';
-import { Grup } from '../fields';
+import { Grup, Sakelar } from '../fields';
 import './pustaka.css';
 
 /** Dipakai panel Gambar dan Lagu: tulisannya langsung ke database, bukan lewat draf. */
@@ -420,13 +429,34 @@ export function PanelLagu({ padaBerubah }: { padaBerubah: () => void }) {
   const [hapus, setHapus] = useState<SongItem | null>(null);
   const [suntingId, setSuntingId] = useState<string | null>(null);
   const [suntingJudul, setSuntingJudul] = useState('');
+  const [rinci, setRinci] = useState<string | null>(null);
+  const [mengukur, setMengukur] = useState<string | null>(null);
   const [setPapan, galat, sukses] = usePapan();
   const audio = useRef<{ id: string; el: HTMLAudioElement } | null>(null);
   const [dengar, setDengar] = useState<string | null>(null);
 
   const baca = useCallback(async () => {
     try {
-      setSongs(await listSongs());
+      const daftar = await listSongs({ semua: true });
+      setSongs(daftar);
+      /* Baris yang diunggah sebelum kolom 0020 ada tidak punya durasi maupun ukuran;
+         keduanya dibaca ulang dari peramban dan bucket, lalu disimpan kembali. */
+      void (async () => {
+        const kurangDurasi = daftar.filter(s => !s.duration_ms);
+        const ukuran = daftar.some(s => !s.file_size) ? await listSongSizes() : {};
+        for (const s of kurangDurasi) {
+          const ms = await ukurDurasiTautan(s.file_url);
+          if (!ms) continue;
+          setSongs(prev => prev.map(x => (x.id === s.id ? { ...x, duration_ms: ms } : x)));
+          await simpanDetailLagu(s.id, { durationMs: ms }).catch(() => {});
+        }
+        for (const s of daftar) {
+          const byte = ukuran[s.file_path];
+          if (s.file_size || !byte) continue;
+          setSongs(prev => prev.map(x => (x.id === s.id ? { ...x, file_size: byte } : x)));
+          await simpanDetailLagu(s.id, { fileSize: byte }).catch(() => {});
+        }
+      })();
     } catch {
       setPapan('Daftar lagu gagal dimuat.');
     } finally {
@@ -494,6 +524,50 @@ export function PanelLagu({ padaBerubah }: { padaBerubah: () => void }) {
     }
   }
 
+  /** Durasi diukur ulang dari alamat publiknya; berguna untuk berkas tanpa header rapi. */
+  async function ukurUlang(song: SongItem) {
+    setMengukur(song.id);
+    try {
+      const ms = await ukurDurasiTautan(song.file_url);
+      if (!ms) {
+        setPapan('Peramban tidak melaporkan panjang lagu ini.');
+        return;
+      }
+      await simpanDetailLagu(song.id, { durationMs: ms });
+      setSongs(prev => prev.map(s => (s.id === song.id ? { ...s, duration_ms: ms } : s)));
+      padaBerubah();
+      setPapan(`Durasi tersimpan: ${durasiLagu(ms)}.`, 'sukses');
+    } catch (err) {
+      setPapan(err instanceof Error ? err.message : 'Gagal menyimpan durasi.');
+    } finally {
+      setMengukur(null);
+    }
+  }
+
+  async function simpanKredit(song: SongItem) {
+    try {
+      await simpanDetailLagu(song.id, { artist: song.artist });
+      padaBerubah();
+      setPapan('Kredit tersimpan.', 'sukses');
+    } catch {
+      setPapan('Kredit gagal disimpan.');
+    }
+  }
+
+  /** Lagu dimatikan, tidak dihapus: barisnya tetap ada di konsol dan urutannya utuh. */
+  async function gantiAktif(song: SongItem, enabled: boolean) {
+    setSongs(prev => prev.map(s => (s.id === song.id ? { ...s, enabled } : s)));
+    try {
+      await simpanDetailLagu(song.id, { enabled });
+      if (!enabled && dengar === song.id) diam();
+      padaBerubah();
+      setPapan(enabled ? `“${song.title}” diputar lagi.` : `“${song.title}” tidak diputar ke pengunjung.`, 'sukses');
+    } catch {
+      setSongs(prev => prev.map(s => (s.id === song.id ? { ...s, enabled: !enabled } : s)));
+      setPapan('Tuas lagu gagal disimpan.');
+    }
+  }
+
   async function buang() {
     if (!hapus) return;
     setSedang(true);
@@ -532,7 +606,10 @@ export function PanelLagu({ padaBerubah }: { padaBerubah: () => void }) {
         </label>
       </Grup>
 
-      <Grup judul={`Daftar lagu (${songs.length})`}>
+      <Grup
+        judul={`Daftar lagu (${songs.length})`}
+        petunjuk={`${ringkasLagu(songs)} · tuas pada tiap baris mematikan lagu untuk pengunjung tanpa menghapus barisnya.`}
+      >
         {muat ? (
           <p className="ad-kosong">
             <Loader2 className="size-4 animate-spin" /> Memuat…
@@ -541,53 +618,164 @@ export function PanelLagu({ padaBerubah }: { padaBerubah: () => void }) {
           <p className="ad-kosong">Belum ada lagu.</p>
         ) : (
           <ol className="ad-lagu">
-            {songs.map(song => (
-              <li key={song.id} className="ad-lagu-baris">
-                <Button size="icon" variant="ghost" aria-label={dengar === song.id ? 'Jeda' : 'Putar'} onClick={() => cobaLagi(song)}>
-                  {dengar === song.id ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-                </Button>
-                {suntingId === song.id ? (
-                  <span className="ad-lagu-sunting">
-                    <input
-                      type="text"
-                      value={suntingJudul}
-                      maxLength={160}
-                      autoFocus
-                      onChange={e => setSuntingJudul(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') void ubahJudul(song.id);
-                        if (e.key === 'Escape') setSuntingId(null);
-                      }}
-                    />
-                    <button type="button" title="Simpan judul" disabled={sedang} onClick={() => void ubahJudul(song.id)}>
-                      <Check className="size-3.5" />
-                    </button>
-                    <button type="button" title="Batal" onClick={() => setSuntingId(null)}>
-                      <X className="size-3.5" />
-                    </button>
-                  </span>
-                ) : (
-                  <span className="ad-lagu-judul" title={song.title}>
-                    {song.title}
-                  </span>
-                )}
-                <span className="ad-lagu-aksi">
-                  <button
-                    type="button"
-                    title="Ubah judul"
-                    onClick={() => {
-                      setSuntingId(song.id);
-                      setSuntingJudul(song.title);
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                  <button type="button" title="Hapus lagu" onClick={() => setHapus(song)}>
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </span>
-              </li>
-            ))}
+            {songs.map((song, i) => {
+              const laju = bitrateLagu(song.file_size, song.duration_ms);
+              const sejak = umurLagu(song.created_at);
+              return (
+                <li key={song.id} className={`ad-lagu-baris${song.enabled ? '' : ' is-mati'}`}>
+                  <div className="ad-lagu-kepala">
+                    <span className="ad-lagu-nomor">{i + 1}</span>
+                    <Button size="icon" variant="ghost" aria-label={dengar === song.id ? 'Jeda' : 'Putar'} onClick={() => cobaLagi(song)}>
+                      {dengar === song.id ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                    </Button>
+                    {suntingId === song.id ? (
+                      <span className="ad-lagu-sunting">
+                        <input
+                          type="text"
+                          value={suntingJudul}
+                          maxLength={160}
+                          autoFocus
+                          onChange={e => setSuntingJudul(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') void ubahJudul(song.id);
+                            if (e.key === 'Escape') setSuntingId(null);
+                          }}
+                        />
+                        <button type="button" title="Simpan judul" disabled={sedang} onClick={() => void ubahJudul(song.id)}>
+                          <Check className="size-3.5" />
+                        </button>
+                        <button type="button" title="Batal" onClick={() => setSuntingId(null)}>
+                          <X className="size-3.5" />
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="ad-lagu-nama">
+                        <strong title={song.title}>{song.title}</strong>
+                        <small className="ad-lagu-meta">
+                          <span>
+                            <Clock className="size-3" />
+                            {durasiLagu(song.duration_ms)}
+                          </span>
+                          <span>{formatLagu(song.file_path)}</span>
+                          <span>{ukuranBerkas(song.file_size)}</span>
+                          {laju && <span>{laju}</span>}
+                          <span>{tanggalLagu(song.created_at)}</span>
+                          {song.artist && <span>{song.artist}</span>}
+                        </small>
+                      </span>
+                    )}
+                    {/* Tuasa di luar .ad-lagu-aksi: kelas itu menyetel <button> lebarnya 25px,
+                        dan .toggle-bar juga sebuah <button> — pilnya akan ikut kotak. */}
+                    <span className="ad-lagu-tuas">
+                      <Switch checked={song.enabled} onChange={enabled => void gantiAktif(song, enabled)} label={`Putar ${song.title} untuk pengunjung`} />
+                    </span>
+                    <span className="ad-lagu-aksi">
+                      <button
+                        type="button"
+                        title={rinci === song.id ? 'Tutup detail' : 'Lihat detail lagu'}
+                        aria-expanded={rinci === song.id}
+                        onClick={() => setRinci(rinci === song.id ? null : song.id)}
+                      >
+                        <ChevronDown className={`size-3.5${rinci === song.id ? ' is-terbalik' : ''}`} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Ubah judul"
+                        onClick={() => {
+                          setSuntingId(song.id);
+                          setSuntingJudul(song.title);
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                      <button type="button" title="Hapus lagu" onClick={() => setHapus(song)}>
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </span>
+                  </div>
+
+                  {rinci === song.id && (
+                    <dl className="ad-lagu-rinci">
+                      <div>
+                        <dt>Durasi</dt>
+                        <dd>
+                          <strong>{durasiLagu(song.duration_ms)}</strong>
+                          {detikLagu(song.duration_ms) && <span>{detikLagu(song.duration_ms)}</span>}
+                          <button type="button" className="ad-lagu-ubah" disabled={mengukur === song.id} onClick={() => void ukurUlang(song)}>
+                            {mengukur === song.id ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+                            Ukur ulang
+                          </button>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Tanggal unggah</dt>
+                        <dd>
+                          <strong>{tanggalLagu(song.created_at)}</strong>
+                          {sejak && <span>{sejak}</span>}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Format &amp; laju</dt>
+                        <dd>
+                          <strong>{formatLagu(song.file_path)}</strong>
+                          {laju ? <span>{laju}</span> : <span>ukuran atau durasi belum diketahui</span>}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Ukuran berkas</dt>
+                        <dd>
+                          <strong>{ukuranBerkas(song.file_size)}</strong>
+                          {!song.file_size && <span>bucket songs tidak mengembalikan metadata ini</span>}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Urutan putar</dt>
+                        <dd>
+                          <strong>{i + 1}</strong>
+                          <span>dari {songs.length} lagu</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Kredit pencipta</dt>
+                        <dd className="ad-lagu-kredit">
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={song.artist}
+                            placeholder="Nama pencipta atau penyanyi"
+                            onChange={e =>
+                              setSongs(prev => prev.map(s => (s.id === song.id ? { ...s, artist: e.target.value } : s)))
+                            }
+                            onBlur={() => void simpanKredit(song)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                            }}
+                          />
+                          <span>tersimpan saat isian ditinggalkan</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Putar ke pengunjung</dt>
+                        <dd>
+                          <Sakelar checked={song.enabled} onChange={enabled => void gantiAktif(song, enabled)} label={`Putar ${song.title}`} />
+                          {!song.enabled && <span>lagu dimatikan, barisnya tetap di sini</span>}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Berkas di bucket songs</dt>
+                        <dd>
+                          <code>{song.file_path}</code>
+                          <a href={song.file_url} target="_blank" rel="noopener">
+                            <ExternalLink className="size-3" />
+                            Buka
+                          </a>
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         )}
       </Grup>
