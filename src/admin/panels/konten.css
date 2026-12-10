@@ -45,6 +45,50 @@
   padding: 18px 0;
 }
 
+/* ── Kelompok teks per bagian halaman ─────────────────────────────────── */
+.ad-teks-gol + .ad-teks-gol {
+  margin-top: 22px;
+}
+
+.ad-teks-gol-kepala {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 0 2px 8px;
+}
+
+.ad-teks-gol-kepala h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.ad-teks-gol-kepala p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.ad-teks-gol-jumlah {
+  flex: none;
+  font-size: 10px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 560px) {
+  .ad-teks-gol-kepala {
+    flex-wrap: wrap;
+  }
+}
+
 /* ── Baris teks ────────────────────────────────────────────────────────── */
 .ad-teks {
   border: 1px solid var(--border);

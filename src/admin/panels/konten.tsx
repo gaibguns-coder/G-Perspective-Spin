@@ -7,6 +7,37 @@ import { Baris, FontKeping, Grup, Isian, Sakelar } from '../fields';
 import { useAdmin } from '../store';
 import './konten.css';
 
+/* Setiap baris teks dikelompokkan menurut bagian halaman tempat ia muncul, supaya
+   pengelola tidak perlu menebak namanya saja. Kunci bawaan yang belum dipetakan di
+   sini jatuh ke kelompok "Lainnya" — bukan hilang dari daftar. */
+export const GOLONGAN_TEKS: { judul: string; petunjuk: string; kunci: TextKey[] }[] = [
+  {
+    judul: 'Kepala (bilah atas)',
+    petunjuk: 'Nama merek, penghitung foto, dan chip status di baris paling atas.',
+    kunci: ['brand', 'photoLabel', 'statusRunning', 'statusPaused'],
+  },
+  {
+    judul: 'Judul pembuka',
+    petunjuk: 'Judul besar dan sub judul di atas koridor, sebelum kincin.',
+    kunci: ['introTitle', 'introSubtitle'],
+  },
+  {
+    judul: 'Kincin dan layar penuh',
+    petunjuk: 'Isi kartu tanpa gambar atau deskripsi, pesan galeri kosong, petunjuk panggung.',
+    kunci: ['tileEmpty', 'tileNoDesc', 'emptyGallery', 'viewerEmpty', 'sceneHint'],
+  },
+  {
+    judul: 'Panel kontrol, musik, dan halaman',
+    petunjuk: 'Label arah dan kecepatan pada panel kanan, judul daftar lagu, satuan jumlah halaman.',
+    kunci: ['directionLabel', 'speedLabel', 'playlistHeading', 'meterPages'],
+  },
+  {
+    judul: 'Kaki halaman',
+    petunjuk: 'Catatan pendek di baris dasar layar.',
+    kunci: ['footerTag'],
+  },
+];
+
 export function PanelTeks() {
   const { draft, teksBaru } = useAdmin();
   const [cari, setCari] = useState('');
@@ -22,8 +53,85 @@ export function PanelTeks() {
     });
   }, [draft.texts, cari]);
 
+  const golongan = useMemo(() => {
+    const dipakai = new Set<TextKey>(GOLONGAN_TEKS.flatMap(g => g.kunci));
+    const daftar = GOLONGAN_TEKS
+      .map(g => ({ ...g, isi: g.kunci.filter(k => kunci.includes(k)) }))
+      .filter(g => g.isi.length);
+    const sisa = kunci.filter(k => !dipakai.has(k));
+    if (sisa.length) daftar.push({ judul: 'Lainnya', petunjuk: 'Belum dipetakan ke bagian mana pun.', kunci: sisa, isi: sisa });
+    return daftar;
+  }, [kunci]);
+
   function aturLabel(key: TextKey, label: string) {
     teksBaru(key, { label });
+  }
+
+  function barisTeks(key: TextKey) {
+    const t = draft.texts[key];
+    return (
+      <details key={key} className="ad-teks" open={!!cari}>
+        <summary>
+          <span className="ad-teks-nama">{t.label}</span>
+          <span className="ad-teks-isi">{t.text || '— kosong —'}</span>
+          {/* Tuas di baris ringkas: klik di sini tidak membuka/menutup rinciannya. */}
+          <span className="ad-teks-tuas" onClick={e => e.preventDefault()}>
+            <Switch checked={t.visible} onChange={visible => teksBaru(key, { visible })} label={`Tampilkan ${t.label}`} />
+          </span>
+        </summary>
+        <div className="ad-teks-badan">
+          <Baris label="Teks" petunjuk="Isi yang dilihat pengunjung.">
+            <input
+              type="text"
+              maxLength={240}
+              value={t.text}
+              disabled={!t.visible}
+              placeholder="Teks tampil di depan"
+              onChange={e => teksBaru(key, { text: e.target.value })}
+            />
+          </Baris>
+          <Baris label="Teks Inggris" petunjuk="Untuk pengunjung yang memilih English; kosong berarti membaca teks Indonesia di atas.">
+            <input
+              type="text"
+              maxLength={240}
+              value={t.en}
+              disabled={!t.visible}
+              placeholder="English text"
+              onChange={e => teksBaru(key, { en: e.target.value })}
+            />
+          </Baris>
+          <Baris label="Nama di konsol" petunjuk="Hanya untuk memudahkan mencari baris ini.">
+            <input type="text" maxLength={60} value={t.label} onChange={e => aturLabel(key, e.target.value)} />
+          </Baris>
+          <Baris label="Warna" petunjuk="Kosong berarti ikut warna teks tema.">
+            <span className="ad-teks-warna">
+              <input
+                type="color"
+                value={/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#38bdf8'}
+                disabled={!t.visible}
+                onChange={e => teksBaru(key, { color: e.target.value })}
+                aria-label={`Warna ${t.label}`}
+              />
+              <code>{t.color || 'ikut tema'}</code>
+              {t.color && (
+                <Button variant="ghost" size="icon" className="size-6" aria-label={`Hapus warna ${t.label}`} onClick={() => teksBaru(key, { color: '' })}>
+                  <Ban className="size-3.5" />
+                </Button>
+              )}
+            </span>
+          </Baris>
+          <FontKeping
+            value={t.font}
+            contoh={t.text || t.label}
+            disabled={!t.visible}
+            onChange={font => teksBaru(key, { font })}
+          />
+          <Baris label="Tampilkan" petunjuk="Sembunyikan tanpa menghapus bagian depannya.">
+            <Sakelar checked={t.visible} onChange={visible => teksBaru(key, { visible })} label={`Tampilkan ${t.label}`} />
+          </Baris>
+        </div>
+      </details>
+    );
   }
 
   return (
@@ -32,7 +140,7 @@ export function PanelTeks() {
         <Type className="size-4 text-primary" />
         <div>
           <h2>Teks</h2>
-          <p>Satu baris database untuk setiap tulisan di halaman. Warna dan font yang dikosongkan mengikuti tema.</p>
+          <p>Satu baris database untuk setiap tulisan di halaman, dipilah menurut bagian tempat ia muncul. Warna dan font yang dikosongkan mengikuti tema.</p>
         </div>
         <label className="ad-cari">
           <Search className="size-3.5" />
@@ -47,72 +155,16 @@ export function PanelTeks() {
 
       {!kunci.length && <p className="ad-kosong">Tidak ada teks yang cocok dengan “{cari}”.</p>}
 
-      {kunci.map(key => {
-        const t = draft.texts[key];
-        return (
-          <details key={key} className="ad-teks" open={!!cari}>
-            <summary>
-              <span className="ad-teks-nama">{t.label}</span>
-              <span className="ad-teks-isi">{t.text || '— kosong —'}</span>
-              {/* Tuas di baris ringkas: klik di sini tidak membuka/menutup rinciannya. */}
-              <span className="ad-teks-tuas" onClick={e => e.preventDefault()}>
-                <Switch checked={t.visible} onChange={visible => teksBaru(key, { visible })} label={`Tampilkan ${t.label}`} />
-              </span>
-            </summary>
-            <div className="ad-teks-badan">
-              <Baris label="Teks" petunjuk="Isi yang dilihat pengunjung.">
-                <input
-                  type="text"
-                  maxLength={240}
-                  value={t.text}
-                  disabled={!t.visible}
-                  placeholder="Teks tampil di depan"
-                  onChange={e => teksBaru(key, { text: e.target.value })}
-                />
-              </Baris>
-              <Baris label="Teks Inggris" petunjuk="Untuk pengunjung yang memilih English; kosong berarti membaca teks Indonesia di atas.">
-                <input
-                  type="text"
-                  maxLength={240}
-                  value={t.en}
-                  disabled={!t.visible}
-                  placeholder="English text"
-                  onChange={e => teksBaru(key, { en: e.target.value })}
-                />
-              </Baris>
-              <Baris label="Nama di konsol" petunjuk="Hanya untuk memudahkan mencari baris ini.">
-                <input type="text" maxLength={60} value={t.label} onChange={e => aturLabel(key, e.target.value)} />
-              </Baris>
-              <Baris label="Warna" petunjuk="Kosong berarti ikut warna teks tema.">
-                <span className="ad-teks-warna">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#38bdf8'}
-                    disabled={!t.visible}
-                    onChange={e => teksBaru(key, { color: e.target.value })}
-                    aria-label={`Warna ${t.label}`}
-                  />
-                  <code>{t.color || 'ikut tema'}</code>
-                  {t.color && (
-                    <Button variant="ghost" size="icon" className="size-6" aria-label={`Hapus warna ${t.label}`} onClick={() => teksBaru(key, { color: '' })}>
-                      <Ban className="size-3.5" />
-                    </Button>
-                  )}
-                </span>
-              </Baris>
-              <FontKeping
-                value={t.font}
-                contoh={t.text || t.label}
-                disabled={!t.visible}
-                onChange={font => teksBaru(key, { font })}
-              />
-              <Baris label="Tampilkan" petunjuk="Sembunyikan tanpa menghapus bagian depannya.">
-                <Sakelar checked={t.visible} onChange={visible => teksBaru(key, { visible })} label={`Tampilkan ${t.label}`} />
-              </Baris>
-            </div>
-          </details>
-        );
-      })}
+      {golongan.map(g => (
+        <section key={g.judul} className="ad-teks-gol">
+          <header className="ad-teks-gol-kepala">
+            <h3>{g.judul}</h3>
+            <p>{g.petunjuk}</p>
+            <span className="ad-teks-gol-jumlah">{g.isi.length} baris</span>
+          </header>
+          {g.isi.map(barisTeks)}
+        </section>
+      ))}
     </div>
   );
 }

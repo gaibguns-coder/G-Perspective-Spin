@@ -231,6 +231,30 @@ describe('pengaturan teks dan menu', () => {
     expect(fontStackOf('Comic Sans')).toBeUndefined();
     expect(fontStackOf('')).toBeUndefined();
   });
+
+  it('panel Teks memilah tiap kunci bawaan ke tepat satu golongan berjudul', () => {
+    const tsx = readFileSync(join(AKAR, 'src/admin/panels/konten.tsx'), 'utf8');
+    const mulai = tsx.indexOf('GOLONGAN_TEKS');
+    const blok = tsx.slice(mulai, tsx.indexOf('];', mulai));
+    const golongan = [...blok.matchAll(/judul:\s*'([^']+)'[\s\S]*?kunci:\s*\[([^\]]*)\]/g)].map(m => ({
+      judul: m[1],
+      kunci: [...m[2].matchAll(/'([^']+)'/g)].map(k => k[1]),
+    }));
+
+    expect(golongan.length).toBeGreaterThanOrEqual(4);
+    const semua = golongan.flatMap(g => g.kunci);
+    const bawaan = Object.keys(DEFAULT_SETTINGS.texts) as TextKey[];
+    /* Tidak ada baris yang hilang maupun muncul dua kali: apa pun yang tidak dipetakan
+       tetap masuk lewat golongan "Lainnya" di dalam komponen. */
+    expect(semua).toEqual([...new Set(semua)]);
+    expect([...semua].sort()).toEqual([...bawaan].sort());
+    for (const g of golongan) expect(g.judul.length, g.judul).toBeGreaterThan(0);
+
+    /* Baris halaman kustom (`hal:…`) bukan milik daftar ini. */
+    expect(tsx).toContain('!adalahHal(k)');
+    expect(tsx).toContain("judul: 'Lainnya'");
+    expect(tsx).toContain('<h3>{g.judul}</h3>');
+  });
 });
 
 describe('ganti gambar otomatis dan bilah yang menempel', () => {
