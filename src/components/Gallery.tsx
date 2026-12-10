@@ -837,7 +837,7 @@ export function Gallery() {
             <span>{ada('photoLabel') ? `${count} ${isi('photoLabel')}` : count}</span>
             {daftarHal.length > 0 && (
               <>
-                <i className="footer-titik" aria-hidden="true" />
+                {m.footerSep && <i className="footer-titik" aria-hidden="true" />}
                 <span>{ada('meterPages') ? `${daftarHal.length} ${isi('meterPages')}` : daftarHal.length}</span>
               </>
             )}

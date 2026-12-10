@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { bitrateLagu, detikLagu, durasiLagu, formatLagu, ringkasLagu, ukuranBerkas, umurLagu } from '@/lib/lagu';
 import { bagiJudulArtis } from '@/lib/gallery';
+import { gabung } from '@/lib/settings';
 
 const AKAR = fileURLToPath(new URL('../../', import.meta.url));
 const BACA = (rel: string) => readFileSync(join(AKAR, rel), 'utf8');
@@ -11,6 +12,7 @@ const BACA = (rel: string) => readFileSync(join(AKAR, rel), 'utf8');
 const MIGRASI_LAGU = BACA('supabase/migrations/0020_detail_lagu.sql');
 const MIGRASI_BILAH = BACA('supabase/migrations/0021_titik_bilah.sql');
 const MIGRASI_KAKI = BACA('supabase/migrations/0022_titik_kaki.sql');
+const MIGRASI_PEMISAH = BACA('supabase/migrations/0024_titik_pemisah.sql');
 const GALERI = BACA('src/lib/gallery.ts');
 const SETELAN = BACA('src/lib/settings.ts');
 const BEDA = BACA('src/lib/beda.ts');
@@ -171,14 +173,67 @@ describe('titik merek garis kaki dapat dimatikan', () => {
     expect(GERAK).toMatch(/<Sakelar checked=\{m\.footerDot\} onChange=\{footerDot => gerakBaru\(\{ footerDot \}\)/);
   });
 
-  it('kedua titik menulis satu baris site_motion lewat batch "bilah"', () => {
+  it('ketiga titik menulis satu baris site_motion lewat batch "bilah"', () => {
     const batch = SETELAN.slice(SETELAN.indexOf("'bilah'"), SETELAN.indexOf("'metadata'"));
-    expect(batch).toMatch(/id: 1,\s+header_dot: next\.motion\.headerDot,\s+footer_dot: next\.motion\.footerDot/);
+    expect(batch).toMatch(
+      /id: 1,\s+header_dot: next\.motion\.headerDot,\s+footer_dot: next\.motion\.footerDot,\s+footer_sep: next\.motion\.footerSep/,
+    );
   });
 
   it('titik kaki hanya dirender bila lever aktif', () => {
     expect(TAMPIL).toMatch(/\{m\.footerDot && <i className="footer-kedip"/);
     const titik = [...TAMPIL.matchAll(/className="footer-kedip/g)];
     expect(titik.length).toBe(1);
+  });
+});
+
+describe('titik pemisah angka di kanan garis kaki dapat dimatikan', () => {
+  it('migrasi 0024 menambah footer_sep dengan bawaan menyala', () => {
+    expect(MIGRASI_PEMISAH).toMatch(/add column if not exists footer_sep boolean not null default true/);
+    /* Titik ini sudah tampil sejak halaman dibuat, jadi tuas tidak boleh mengubahnya diam-diam. */
+    expect(MIGRASI_PEMISAH).toMatch(/comment on column public\.site_motion\.footer_sep is/);
+    expect(MIGRASI_PEMISAH).not.toMatch(/\bdrop\b|\bdelete from\b|truncate/i);
+  });
+
+  it('lever punya tipe, bawaan, normalisasi, batch, dan label Indonesia', () => {
+    expect(SETELAN).toMatch(/footerSep: boolean;/);
+    expect(SETELAN).toMatch(/footerSep: true,/);
+    expect(SETELAN).toMatch(/hasil\.motion\.footerSep = bool\(motion\?\.footer_sep, DEFAULT_MOTION\.footerSep\)/);
+    expect(SETELAN).toMatch(/footer_sep: next\.motion\.footerSep/);
+    expect(BEDA).toMatch(/footerSep: 'Titik pemisah garis kaki'/);
+    expect(GERAK).toMatch(/<Sakelar checked=\{m\.footerSep\} onChange=\{footerSep => gerakBaru\(\{ footerSep \}\)/);
+  });
+
+  it('ketiga titik tinggal satu grup, berurutan seperti letaknya di layar', () => {
+    const awal = GERAK.indexOf('judul="Titik kedip"');
+    const grup = GERAK.slice(awal, GERAK.indexOf('</Grup>', awal));
+    expect(awal).toBeGreaterThanOrEqual(0);
+    for (const kunci of ['m.headerDot', 'm.footerDot', 'm.footerSep']) {
+      expect(grup, `tuas ${kunci} tidak ikut grup "Titik kedip"`).toContain(`<Sakelar checked={${kunci}}`);
+    }
+    expect(grup.indexOf('m.headerDot')).toBeLessThan(grup.indexOf('m.footerDot'));
+    expect(grup.indexOf('m.footerDot')).toBeLessThan(grup.indexOf('m.footerSep'));
+    expect([...GERAK.matchAll(/judul="Titik kedip"/g)].length).toBe(1);
+  });
+
+  it('proyek tanpa kolom footer_sep tetap memakai bawaan menyala', () => {
+    const tanpa = gabung([], [], null, { id: 1, header_dot: true, footer_dot: true }, null, []);
+    expect(tanpa.motion.footerSep).toBe(true);
+    /* Nilai bukan boolean dari baris lama tidak boleh mengubah tampilan. */
+    expect(gabung([], [], null, { footer_sep: 'ya' }, null, []).motion.footerSep).toBe(true);
+    expect(gabung([], [], null, { footer_sep: false }, null, []).motion.footerSep).toBe(false);
+  });
+
+  it('pemisah hanya dirender bila lever aktif, dan tidak ada kelas titik kedua', () => {
+    expect(TAMPIL).toMatch(/\{m\.footerSep && <i className="footer-titik" aria-hidden="true" \/>\}/);
+    const pemisah = [...TAMPIL.matchAll(/className="footer-titik/g)];
+    expect(pemisah.length).toBe(1);
+  });
+
+  it('angka halaman tetap tampil walau pemisah dimatikan', () => {
+    /* Titik dan angka halaman berada dalam satu gerbang daftar, jadi tuas hanya melepas titiknya. */
+    const kaki = TAMPIL.slice(TAMPIL.indexOf('className="gallery-footer"'), TAMPIL.indexOf('</footer>'));
+    expect(kaki).toMatch(/\{daftarHal\.length > 0 && \(\s*<>\s*\{m\.footerSep && <i className="footer-titik"/);
+    expect(kaki).toMatch(/<span>\{ada\('meterPages'\)/);
   });
 });

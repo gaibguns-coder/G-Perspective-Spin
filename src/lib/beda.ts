@@ -108,6 +108,7 @@ const LABEL_GERAK: Record<string, string> = {
   detailSec: 'Jeda ganti gambar',
   headerDot: 'Titik status bilah atas',
   footerDot: 'Titik merek garis kaki',
+  footerSep: 'Titik pemisah garis kaki',
 };
 
 type Baris = Record<string, unknown>;

@@ -29,7 +29,7 @@ const potong = (src: string, dari: string, sampai: string) => {
   return b < 0 ? src.slice(a) : src.slice(a, b);
 };
 
-describe('dua titik kedip berada dalam satu grup', () => {
+describe('titik kedip bilah dan kaki berada dalam satu grup', () => {
   it('satu grup "Titik kedip" memuat kedua tuas berdampingan', () => {
     const grup = potong(GERAK, 'judul="Titik kedip"', '<Grup');
     expect(grup).toMatch(/<Sakelar checked=\{m\.headerDot\} onChange=\{headerDot => gerakBaru\(\{ headerDot \}\)/);

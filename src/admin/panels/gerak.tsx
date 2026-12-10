@@ -206,7 +206,10 @@ export function PanelGerak() {
             />
           </Grup>
 
-          <Grup judul="Titik kedip" petunjuk="Dua titik kecil di bingkai HUD: satu di depan teks status pada bilah atas, satu di depan nama merek pada garis kaki.">
+          <Grup
+            judul="Titik kedip"
+            petunjuk="Tiga titik kecil di bingkai HUD: satu di depan teks status pada bilah atas, satu di depan nama merek pada garis kaki, dan satu pemisah dua angka di kanan garis kaki."
+          >
             <Baris
               label="Titik di bilah atas"
               petunjuk="Titik di depan tulisan “Sedang berputar” atau “Dijeda”. Dimatikan bila bilah atas ingin bersih."
@@ -218,6 +221,12 @@ export function PanelGerak() {
               petunjuk="Titik yang bernapas di kiri bawah, tepat sebelum nama merek. Dimatikan bila garis kaki ingin bersih."
             >
               <Sakelar checked={m.footerDot} onChange={footerDot => gerakBaru({ footerDot })} label="Titik di garis kaki" />
+            </Baris>
+            <Baris
+              label="Titik pemisah di kanan"
+              petunjuk="Titik kecil antara jumlah karya dan jumlah halaman di ujung kanan garis kaki. Dimatikan bila kedua angka cukup dipisahkan jarak."
+            >
+              <Sakelar checked={m.footerSep} onChange={footerSep => gerakBaru({ footerSep })} label="Titik pemisah di kanan" />
             </Baris>
           </Grup>
 
