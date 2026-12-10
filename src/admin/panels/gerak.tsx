@@ -215,6 +215,15 @@ export function PanelGerak() {
             </Baris>
           </Grup>
 
+          <Grup judul="Garis kaki" petunjuk="Baris paling bawah galeri: nama merek, penghitung gambar, dan nomor halaman.">
+            <Baris
+              label="Titik di depan nama merek"
+              petunjuk="Titik kecil yang bernapas di kiri bawah, tepat sebelum nama merek. Dimatikan bila garis kaki ingin bersih."
+            >
+              <Sakelar checked={m.footerDot} onChange={footerDot => gerakBaru({ footerDot })} label="Titik di depan nama merek" />
+            </Baris>
+          </Grup>
+
           <Grup
             judul="Gradasi latar koridor"
             petunjuk="Atur sendiri seberapa cepat garis perspektif dan bingkai kotak memudar. Semua angka disimpan sebagai satu baris di site_motion."

@@ -10,6 +10,7 @@ const BACA = (rel: string) => readFileSync(join(AKAR, rel), 'utf8');
 
 const MIGRASI_LAGU = BACA('supabase/migrations/0020_detail_lagu.sql');
 const MIGRASI_BILAH = BACA('supabase/migrations/0021_titik_bilah.sql');
+const MIGRASI_KAKI = BACA('supabase/migrations/0022_titik_kaki.sql');
 const GALERI = BACA('src/lib/gallery.ts');
 const SETELAN = BACA('src/lib/settings.ts');
 const BEDA = BACA('src/lib/beda.ts');
@@ -152,6 +153,32 @@ describe('titik status bilah atas dapat dimatikan', () => {
     expect(TAMPIL).toMatch(/\{teksBilah && \(/);
     /* Tidak ada lagi <i className="header-kedip…"> yang tampil tanpa syarat. */
     const titik = [...TAMPIL.matchAll(/className=\{`header-kedip/g)];
+    expect(titik.length).toBe(1);
+  });
+});
+
+describe('titik merek garis kaki dapat dimatikan', () => {
+  it('migrasi 0022 menambah footer_dot dengan bawaan mati', () => {
+    expect(MIGRASI_KAKI).toMatch(/add column if not exists footer_dot boolean not null default false/);
+    expect(MIGRASI_KAKI).not.toMatch(/\bdrop\b|\bdelete from\b|truncate/i);
+  });
+
+  it('lever punya tipe, bawaan, normalisasi, batch, dan label Indonesia', () => {
+    expect(SETELAN).toMatch(/footerDot: boolean;/);
+    expect(SETELAN).toMatch(/footerDot: false,/);
+    expect(SETELAN).toMatch(/hasil\.motion\.footerDot = bool\(motion\?\.footer_dot, DEFAULT_MOTION\.footerDot\)/);
+    expect(BEDA).toMatch(/footerDot: 'Titik merek garis kaki'/);
+    expect(GERAK).toMatch(/<Sakelar checked=\{m\.footerDot\} onChange=\{footerDot => gerakBaru\(\{ footerDot \}\)/);
+  });
+
+  it('kedua titik menulis satu baris site_motion lewat batch "bilah"', () => {
+    const batch = SETELAN.slice(SETELAN.indexOf("'bilah'"), SETELAN.indexOf("'metadata'"));
+    expect(batch).toMatch(/id: 1,\s+header_dot: next\.motion\.headerDot,\s+footer_dot: next\.motion\.footerDot/);
+  });
+
+  it('titik kaki hanya dirender bila lever aktif', () => {
+    expect(TAMPIL).toMatch(/\{m\.footerDot && <i className="footer-kedip"/);
+    const titik = [...TAMPIL.matchAll(/className="footer-kedip/g)];
     expect(titik.length).toBe(1);
   });
 });

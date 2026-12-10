@@ -216,6 +216,8 @@ export interface Motion {
   detailSec: number;
   /** Titik kedip di depan teks status pada bilah atas; mati berarti bilah lebih bersih. */
   headerDot: boolean;
+  /** Titik kedip di depan nama merek pada garis kaki. */
+  footerDot: boolean;
 }
 
 /** Geometri satu bagian halaman; menyala/matinya tetap berada di site_menus. */
@@ -377,6 +379,7 @@ export const DEFAULT_MOTION: Motion = {
   detailAuto: true,
   detailSec: 4,
   headerDot: false,
+  footerDot: false,
 };
 
 const blok = (label: string, hint: string): Block => ({ label, hint, x: 0, y: 0, scale: 1, z: 0 });
@@ -616,6 +619,7 @@ export function gabung(
   hasil.motion.detailAuto = bool(motion?.detail_auto, DEFAULT_MOTION.detailAuto);
   hasil.motion.detailSec = angka(motion?.detail_sec, 1, 30, DEFAULT_MOTION.detailSec);
   hasil.motion.headerDot = bool(motion?.header_dot, DEFAULT_MOTION.headerDot);
+  hasil.motion.footerDot = bool(motion?.footer_dot, DEFAULT_MOTION.footerDot);
 
   const urutanBlok: BlockKey[] = [];
   for (const row of Array.isArray(blockRows) ? (blockRows as Record<string, unknown>[]) : []) {
@@ -804,9 +808,9 @@ export async function saveContent(next: SiteContent): Promise<void> {
         ),
     ],
     [
-      // Titik bilah atas punya batch sendiri, meniru `otomatis`: bila migrasi 0021
-      // belum dijalankan di suatu proyek, hanya label "bilah" yang gagal dan seluruh
-      // pengaturan gerak lain tetap tersimpan.
+      // Titik bilah atas dan garis kaki punya batch sendiri, meniru `otomatis`: bila
+      // migrasi 0021/0022 belum dijalankan di suatu proyek, hanya label "bilah" yang
+      // gagal dan seluruh pengaturan gerak lain tetap tersimpan.
       'bilah',
       supabase
         .from('site_motion')
@@ -814,6 +818,7 @@ export async function saveContent(next: SiteContent): Promise<void> {
           {
             id: 1,
             header_dot: next.motion.headerDot,
+            footer_dot: next.motion.footerDot,
             updated_at: waktu,
           },
           { onConflict: 'id' },

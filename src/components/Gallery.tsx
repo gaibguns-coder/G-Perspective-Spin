@@ -821,7 +821,7 @@ export function Gallery() {
       {tampil('footer') && (
         <footer ref={kaki} className="gallery-footer" style={letak('footer')}>
           <span className="footer-merek">
-            <i className="footer-kedip" aria-hidden="true" />
+            {m.footerDot && <i className="footer-kedip" aria-hidden="true" />}
             <span style={gaya('brand')}>{isi('brand')}</span>
             {ada('footerTag') && (
               <em className="footer-tag" style={gaya('footerTag')}>
