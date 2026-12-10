@@ -229,6 +229,26 @@ export const PORTO_GRUP: PortoGrup[] = [
       MEDAN('kontak.galeri', 'Label tombol galeri', '#kontak .lp-aksi a:nth-of-type(3)', 'teks'),
     ],
   },
+  {
+    judul: 'Garis kaki',
+    petunjuk:
+      'Baris paling bawah. Tanda © beserta tahunnya ditulis skrip ke <span id="tahun"> dan nama "G-Perspective" harus sama ' +
+      'dengan nama situs di konsol galeri, jadi keduanya sengaja tidak diberi kolom — yang bisa disunting hanya dua tautannya.',
+    medan: [
+      MEDAN('kaki.tautan1', 'Label tautan kiri', '.lp-bawah a:nth-of-type(1)', 'teks', {
+        petunjuk: 'Biasanya "Galeri 3D": jalan pulang ke kincin.',
+      }),
+      MEDAN('kaki.href1', 'Alamat tautan kiri', '.lp-bawah a:nth-of-type(1)', 'href', {
+        petunjuk: 'Isi "/" untuk kembali ke galeri. Hanya /relatif, #jangkar, atau https://penuh.',
+      }),
+      MEDAN('kaki.tautan2', 'Label tautan kanan', '.lp-bawah a:nth-of-type(2)', 'teks', {
+        petunjuk: 'Biasanya "GitHub" atau "Repositori".',
+      }),
+      MEDAN('kaki.href2', 'Alamat tautan kanan', '.lp-bawah a:nth-of-type(2)', 'href', {
+        petunjuk: 'Alamat repositori. Biarkan kosong bila tautannya belum terbukti membuka halaman yang benar.',
+      }),
+    ],
+  },
 ];
 
 /** Semua kunci yang boleh disimpan, urutan sama dengan daftar di atas. */
@@ -255,16 +275,29 @@ export function portoBersih(data: unknown): PortoData {
   return hasil;
 }
 
-/** Ganti simpul teks terakhir tanpa menyentuh ikon <svg> yang ikut anak. */
-function tulisEkor(el: Element, nilai: string): void {
-  for (let i = el.childNodes.length - 1; i >= 0; i -= 1) {
-    const anak = el.childNodes[i];
-    if (anak.nodeType === 3 && (anak.textContent ?? '').trim()) {
-      anak.textContent = ` ${nilai} `;
-      return;
-    }
+/**
+ * Kumpulkan simpul teks non-kosong sebuah elemen; `pop()` mengambil yang paling kanan.
+ * Dipakai dua arah: `tulisEkor` menulis ulang simpul terakhir itu, `bacaMedan` mengambilnya
+ * sebagai nilai bawaan. Karena keduanya menyadap dengan aturan yang sama, tidak ada tombol
+ * yang terbaca tapi tidak bisa ditulis — atau sebaliknya.
+ */
+function simpulTeks(el: Element): Node[] {
+  const luar: Node[] = [];
+  for (const anak of Array.from(el.childNodes)) {
+    if (anak.nodeType === 3 && (anak.textContent ?? '').trim()) luar.push(anak);
   }
-  el.appendChild(el.ownerDocument.createTextNode(` ${nilai} `));
+  return luar;
+}
+
+/**
+ * Tulis label tombol tanpa merapikan whitespace induk. Yang diubah hanya simpul teks paling
+ * kanan; spasi dan lompatan baris di sekeliling ikon <svg> dibiarkan apa adanya supaya
+ * memasang teks bawaan kembali ke halaman tidak mengubah satu bait pun sumber.
+ */
+function tulisEkor(el: Element, nilai: string): void {
+  const akhir = simpulTeks(el).pop();
+  if (akhir) akhir.textContent = nilai;
+  else el.appendChild(el.ownerDocument.createTextNode(nilai));
 }
 
 /**
@@ -293,6 +326,37 @@ export function terapkanPorto(doc: Document, data: PortoData): number {
   }
   selaraskanJsonLd(doc, bersih);
   return kena;
+}
+
+/**
+ * Baca teks yang terazan di halaman saat ini — kebalikan dari `terapkanPorto()` dan
+ * memakai daftar medan yang sama, jadi tidak mungkin ada medan yang bisa ditulis tapi
+ * tidak bisa dibaca. Panel konsol membutuhkannya: tanpa ini formulirnya hanya kolom
+ * kosong, dan pengelola tidak melihat apa yang sebenarnya tertulis di halaman.
+ */
+function bacaMedan(el: Element, sifat: PortoSifat): string {
+  if (sifat === 'href') return (el.getAttribute('href') ?? '').trim();
+  /* 'ekor' memakai penyadapan yang sama dengan tulisEkor: tombol berisi ikon lalu teks. */
+  if (sifat === 'ekor') return (simpulTeks(el).pop()?.textContent ?? '').trim();
+  return el.textContent ?? '';
+}
+
+/** Lompatan baris dan spasi ganda di HTML bukan bagian dari tulisannya, jadi diruntuhkan. */
+const rapikan = (nilai: string, sifat: PortoSifat) => (sifat === 'href' ? nilai : nilai.replace(/\s+/g, ' ').trim());
+
+/** Nilai bawaan tiap medan, dibaca dari dokumen halaman. Kunci yang sasarannya tidak ada tidak ikut. */
+export function portoAwal(doc: Document): PortoData {
+  const hasil: PortoData = {};
+  for (const grup of PORTO_GRUP) {
+    for (const medan of grup.medan) {
+      const el = doc.querySelector(medan.sasaran);
+      if (!el) continue;
+      const batas = medan.maks ?? (medan.uraian ? PANJANG_UREIAN : 240);
+      const nilai = rapikan(bacaMedan(el, medan.sifat), medan.sifat).slice(0, batas);
+      if (nilai) hasil[medan.kunci] = nilai;
+    }
+  }
+  return hasil;
 }
 
 /**

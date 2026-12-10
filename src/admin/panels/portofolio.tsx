@@ -3,7 +3,7 @@ import { ExternalLink, FileText, Loader2, RotateCcw, Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Isian } from '../fields';
 import { bacaPortofolio, simpanPortofolio } from '@/lib/gallery';
-import { PORTO_GRUP, portoBersih, type PortoData } from '@/lib/porto';
+import { PORTO_GRUP, portoAwal, portoBersih, type PortoData } from '@/lib/porto';
 import './portofolio.css';
 
 /**
@@ -12,9 +12,17 @@ import './portofolio.css';
  * tombol Simpan halaman depan. Daftar medannya tidak ditulis di sini — semuanya diambil
  * dari PORTO_GRUP di src/lib/porto.ts, satu sumber yang sama dengan yang dipakai
  * src/portofolio.ts saat memasang nilai ke DOM.
+ *
+ * Kolomnya tidak dibiarkan kosong: teks yang terazan di halaman dibaca lewat
+ * `portoAwal()` dan menjadi nilai awal tiap medan. Yang masuk basis data hanya medan yang
+ * isinya benar-benar berbeda dari HTML, jadi baris jsonb tetap berisi suntingan saja.
  */
+const TOTAL_MEDAN = PORTO_GRUP.reduce((n, g) => n + g.medan.length, 0);
+const SEMUA_GRUP = PORTO_GRUP.map(g => g.judul);
+
 export function PanelPortofolio() {
   const [isi, setIsi] = useState<PortoData | null>(null);
+  const [awal, setAwal] = useState<PortoData>({});
   const [tersimpan, setTersimpan] = useState<PortoData>({});
   const [sedang, setSedang] = useState<'muat' | 'siap' | 'menulis'>('muat');
   const [pesan, setPesan] = useState('');
@@ -41,14 +49,34 @@ export function PanelPortofolio() {
     };
   }, []);
 
+  /* Teks bawaan dibaca dari berkas HTML yang sama yang dilihat pengunjung dan mesin cari,
+     bukan disalin ke kode: halaman diubah tanpa menyentuh konsol pun ikut terbaca di sini. */
+  useEffect(() => {
+    let hidup = true;
+    fetch('/portofolio.html')
+      .then(jawab => (jawab.ok ? jawab.text() : Promise.reject(new Error('html tidak terbaca'))))
+      .then(teks => {
+        if (!hidup) return;
+        setAwal(portoAwal(new DOMParser().parseFromString(teks, 'text/html')));
+      })
+      .catch(() => {
+        if (hidup) setPesan('Teks halaman tidak terbaca — kolom ditampilkan kosong.');
+      });
+    return () => {
+      hidup = false;
+    };
+  }, []);
+
   const terisi = useMemo(() => new Set(Object.keys(isi ?? {})), [isi]);
   const kotor = useMemo(() => JSON.stringify(isi ?? {}) !== JSON.stringify(tersimpan), [isi, tersimpan]);
+  const semuaBuka = buka.length === SEMUA_GRUP.length;
 
   const ganti = (kunci: string, nilai: string) => {
     setIsi(sebelum => {
       const nanti = { ...(sebelum ?? {}) };
       const bersih = nilai.trim();
-      if (bersih) nanti[kunci] = bersih;
+      /* Sama dengan teks HTML berarti tidak ada yang ditimpa: kunci buang supaya baris tetap ramping. */
+      if (bersih && bersih !== (awal[kunci] ?? '')) nanti[kunci] = bersih;
       else delete nanti[kunci];
       return nanti;
     });
@@ -99,27 +127,31 @@ export function PanelPortofolio() {
         <div>
           <h2>Halaman portofolio</h2>
           <p>
-            Isi <code>/portofolio.html</code> — menu atas, judul, kartu karya, kemampuan, cara kerja, dan tanya-jawab.
-            Terpisah dari pengaturan galeri: apa yang Anda ketik di sini hanya mengubah halaman karya.
+            Isi <code>/portofolio.html</code> — menu atas, judul, kartu karya, kemampuan, cara kerja, tanya-jawab, dan tautan
+            garis kaki. Terpisah dari pengaturan galeri: apa yang Anda ketik di sini hanya mengubah halaman karya.
           </p>
         </div>
       </div>
 
       <p className="ad-porto-waspada">
-        Medan yang <b>dibiarkan kosong</b> memakai teks yang tertanam di HTML — itulah yang dibaca mesin cari dan pratinjau
-        tautan. Kartu karya tidak bisa ditambah atau dihapus dari halaman ini karena angka "enam" disebut di judul bagian,
-        badge, jawaban FAQ, dan data terstruktur.
+        Setiap kolom sudah diisi dengan teks yang terazan di halaman — <b>yang berubah saja</b> yang disimpan. Medan yang
+        kembali sama dengan teks HTML dilepas dari basis data, jadi halaman tetap terbaca mesin cari apa adanya. Kartu karya
+        tidak bisa ditambah atau dihapus dari sini karena angka "enam" disebut di judul bagian, badge, jawaban FAQ, dan data
+        terstruktur.
       </p>
 
       <div className="ad-porto-bar">
         <span className="ad-porto-hitam">
-          {terisi.size} dari {PORTO_GRUP.reduce((n, g) => n + g.medan.length, 0)} medan disunting
+          {Object.keys(awal).length} dari {TOTAL_MEDAN} medan terbaca dari HTML · {terisi.size} ditimpa
         </span>
+        <Button variant="ghost" size="sm" onClick={() => setBuka(semuaBuka ? [] : SEMUA_GRUP)}>
+          {semuaBuka ? 'Tutup semua' : 'Buka semua'}
+        </Button>
         <a className="ad-porto-buka" href="/portofolio.html" target="_blank" rel="noopener">
           <ExternalLink className="size-3.5" /> Lihat halaman
         </a>
         <Button variant="ghost" size="sm" onClick={kosong} disabled={!terisi.size}>
-          <RotateCcw className="size-3.5" /> Kosongkan
+          <RotateCcw className="size-3.5" /> Buang suntingan
         </Button>
         <Button size="sm" onClick={() => void simpan()} disabled={!kotor || sedang === 'menulis'}>
           <Save className="size-3.5" /> {sedang === 'menulis' ? 'Menyimpan…' : 'Simpan'}
@@ -129,7 +161,7 @@ export function PanelPortofolio() {
       {pesan && <p className={`ad-porto-status${kotor ? ' is-kotor' : ''}`}>{pesan}</p>}
 
       {PORTO_GRUP.map(grup => {
-        const isiGrup = grup.medan.filter(m => terisi.has(m.kunci)).length;
+        const sunting = grup.medan.filter(m => terisi.has(m.kunci)).length;
         const terbuka = buka.includes(grup.judul);
         return (
           <section key={grup.judul} className={`ad-grup ad-porto${terbuka ? ' is-buka' : ''}`}>
@@ -142,24 +174,35 @@ export function PanelPortofolio() {
               >
                 <span className="ad-porto-panah" data-aktif={terbuka || undefined} aria-hidden="true" />
                 <h3>{grup.judul}</h3>
-                <span className={`ad-porto-angka${isiGrup ? ' is-isi' : ''}`}>{isiGrup ? `${isiGrup} disunting` : 'bawaan HTML'}</span>
+                <span className="ad-porto-jumlah">{grup.medan.length} medan</span>
+                <span className={`ad-porto-angka${sunting ? ' is-isi' : ''}`}>{sunting ? `${sunting} ditimpa` : 'teks HTML'}</span>
               </button>
               {grup.petunjuk && <p>{grup.petunjuk}</p>}
             </header>
             {terbuka && (
               <div className="ad-grup-isi ad-porto-kisi">
-                {grup.medan.map(medan => (
-                  <Isian
-                    key={medan.kunci}
-                    label={medan.label}
-                    petunjuk={medan.petunjuk}
-                    value={isi[medan.kunci] ?? ''}
-                    jenis={medan.sifat === 'href' ? 'alamat' : medan.uraian ? 'uraian' : 'teks'}
-                    max={medan.maks ?? (medan.uraian ? 900 : 240)}
-                    placeholder={terisi.has(medan.kunci) ? undefined : 'kosong = pakai teks HTML'}
-                    onChange={nilai => ganti(medan.kunci, nilai)}
-                  />
-                ))}
+                {grup.medan.map(medan => {
+                  const isiMedan = isi[medan.kunci] ?? awal[medan.kunci] ?? '';
+                  const ditimpa = terisi.has(medan.kunci);
+                  return (
+                    <div key={medan.kunci} className={`ad-porto-medan${ditimpa ? ' is-beda' : ''}`}>
+                      <Isian
+                        label={medan.label}
+                        petunjuk={medan.petunjuk}
+                        value={isiMedan}
+                        jenis={medan.sifat === 'href' ? 'alamat' : medan.uraian ? 'uraian' : 'teks'}
+                        max={medan.maks ?? (medan.uraian ? 900 : 240)}
+                        placeholder={awal[medan.kunci] || 'kosong = pakai teks HTML'}
+                        onChange={nilai => ganti(medan.kunci, nilai)}
+                      />
+                      {ditimpa && (
+                        <button type="button" className="ad-porto-silang" onClick={() => ganti(medan.kunci, '')} title="Kembalikan teks HTML">
+                          <RotateCcw className="size-3" /> HTML
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

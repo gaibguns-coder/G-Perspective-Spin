@@ -109,11 +109,64 @@ describe('isi halaman portofolio dapat disunting dari konsol', () => {
     expect(portoBersih({ 'karya1.href1': 'javascript:alert(1)' })).toEqual({});
     expect(portoBersih({ 'nav1.href': 'data:text/html,x' })).toEqual({});
     expect(portoBersih({ 'karya1.href1': 'https://contoh.id/toko' })['karya1.href1']).toBe('https://contoh.id/toko');
+    /* Alamat akar adalah isi asli dua tombol halaman ini; bila ia gugur, kolomnya tampil kosong
+       padahal tombolnya ada — persis keluhan "tidak ada datanya di admin". */
+    expect(portoBersih({ 'cta.href': '/', 'karya1.href1': '/' })).toEqual({ 'cta.href': '/', 'karya1.href1': '/' });
+    expect(portoBersih({ 'nav1.href': '/karya/' })['nav1.href']).toBe('/karya/');
+  });
+
+  it('garis kaki punya medan tautan tanpa menyentuh tahun yang ditulis skrip', () => {
+    const grup = PORTO_GRUP.find(g => g.judul === 'Garis kaki');
+    expect(grup?.medan.map(m => m.kunci)).toEqual(['kaki.tautan1', 'kaki.href1', 'kaki.tautan2', 'kaki.href2']);
+    expect(grup?.medan.every(m => m.sasaran.startsWith('.lp-bawah a'))).toBe(true);
+    /* <span id="tahun"> diisi src/portofolio.ts dengan tahun berjalan. Medan teks pada induknya
+       akan menulis ulang span itu lewat textContent, jadi garis kaki sengaja hanya dua tautan. */
+    const semua = PORTO_GRUP.flatMap(g => g.medan);
+    expect(semua.every(m => !m.sasaran.includes('#tahun') && !m.sasaran.includes('.lp-bawah span'))).toBe(true);
+    expect(ENTRI_HTML).toMatch(/<span id="tahun">/);
+    expect(BACA('src/portofolio.ts')).toMatch(/getElementById\('tahun'\)/);
   });
 
   it('medan uraian memakai textarea dan alamat memakai input URL', () => {
     expect(PANEL).toMatch(/jenis=\{medan\.sifat === 'href' \? 'alamat' : medan\.uraian \? 'uraian' : 'teks'\}/);
-    expect(PANEL).toMatch(/placeholder=\{terisi\.has\(medan\.kunci\) \? undefined : 'kosong = pakai teks HTML'\}/);
+    expect(PANEL).toMatch(/placeholder=\{awal\[medan\.kunci\] \|\| 'kosong = pakai teks HTML'\}/);
+  });
+
+  it('portoAwal membaca lewat daftar medan yang sama, jadi tidak ada kunci yang cuma bisa ditulis', () => {
+    expect(PORTO).toMatch(/export function portoAwal\(doc: Document\): PortoData/);
+    /* Satu aturan untuk membaca, satu untuk menulis: keduanya menyapu PORTO_GRUP dan sasaran yang sama. */
+    expect([...PORTO.matchAll(/doc\.querySelector\(medan\.sasaran\)/g)].length).toBe(2);
+    expect([...PORTO.matchAll(/for \(const grup of PORTO_GRUP\)/g)].length).toBeGreaterThanOrEqual(3);
+    /* Sifat 'ekor' dan 'href' punya jalan baca sendiri, bukan sekadar textContent. */
+    const baca = potong(PORTO, 'function bacaMedan(', 'const rapikan');
+    expect(baca).toMatch(/el\.getAttribute\('href'\)/);
+    /* Membaca pakai penyadapan yang sama dengan menulis: tidak bisa simpang. */
+    expect(baca).toMatch(/simpulTeks\(el\)\.pop\(\)/);
+    const sadap = potong(PORTO, 'function simpulTeks(', 'function tulisEkor(');
+    expect(sadap).toMatch(/anak\.nodeType === 3 && \(anak\.textContent \?\? ''\)\.trim\(\)/);
+  });
+
+  it('kolom konsol terisi teks halaman, bukan kotak kosong', () => {
+    expect(PANEL).toMatch(/value=\{isiMedan\}/);
+    expect(PANEL).toMatch(/const isiMedan = isi\[medan\.kunci\] \?\? awal\[medan\.kunci\] \?\? ''/);
+    /* Sumber teks bawaan adalah berkas halaman yang sama, bukan salinan yang ditulis di kode. */
+    expect(PANEL).toMatch(/fetch\('\/portofolio\.html'\)/);
+    expect(PANEL).toMatch(/portoAwal\(new DOMParser\(\)\.parseFromString\(teks, 'text\/html'\)\)/);
+    expect(PANEL).toMatch(/setAwal\(portoAwal\(/);
+    /* Teks halaman tidak boleh disalin ke panel: tidak ada satu pun kalimat halaman di berkas ini. */
+    expect(PANEL).not.toMatch(/Website yang jalan|Kapas Lintang|Balekota/);
+  });
+
+  it('hanya selisih dari teks HTML yang masuk basis data', () => {
+    expect(PANEL).toMatch(/if \(bersih && bersih !== \(awal\[kunci\] \?\? ''\)\) nanti\[kunci\] = bersih;/);
+    expect(PANEL).toMatch(/else delete nanti\[kunci\];/);
+    /* Penandanya terlihat: medan yang ditimpa dapat dikembalikan sekali klik. */
+    expect(PANEL).toContain("className={`ad-porto-medan${ditimpa ? ' is-beda' : ''}`}");
+    expect(PANEL).toContain(`onClick={() => setBuka(semuaBuka ? [] : SEMUA_GRUP)}`);
+    expect(PANEL).toMatch(/className="ad-porto-silang" onClick=\{\(\) => ganti\(medan\.kunci, ''\)\}/);
+    expect(PANEL_CSS).toMatch(/\.ad-porto-medan\.is-beda > \.ad-baris \{/);
+    expect(PANEL_CSS).toMatch(/\.ad-porto-silang \{/);
+    expect(PANEL_CSS).toMatch(/\.ad-porto-medan\.is-beda \.ad-label \{\s*padding-right: \d+px;/);
   });
 
   it('panel berdiri sendiri: menulis langsung, bukan ikut draf galeri', () => {
@@ -160,6 +213,11 @@ describe('pagar alamat hanya ada satu', () => {
     expect(tautanAman('<img onerror=1>')).toBe('');
     expect(tautanAman('A'.repeat(501))).toBe('');
     expect(tautanAman('/toko')).toBe('/toko');
+    /* Akar berdiri sendiri: tombol "kembali ke galeri" memakai ini, jadi ia tidak boleh gugur. */
+    expect(tautanAman('/')).toBe('/');
+    expect(tautanAman('//')).toBe('');
+    /* Ujung miring dipertahankan apa adanya: /ceopusat/ justru hanya hidup dengan slash itu. */
+    expect(tautanAman('/ceopusat/')).toBe('/ceopusat/');
     expect(tautanAman('#karya')).toBe('#karya');
     expect(tautanAman('https://contoh.id/toko')).toBe('https://contoh.id/toko');
   });
@@ -213,8 +271,10 @@ describe('halaman portofolio tetap HTML statis dan tidak menarik supabase', () =
 
   it('medan berikon hanya mengganti simpul teks terakhir', () => {
     expect(PORTO).toMatch(/'ekor'/);
-    expect(PORTO).toMatch(/anak\.nodeType === 3 && \(anak\.textContent \?\? ''\)\.trim\(\)/);
     expect(PORTO).toMatch(/el\.appendChild\(el\.ownerDocument\.createTextNode\(/);
+    /* Tidak boleh ada spasi yang ditambahkan di sekitar label: memasang teks bawaan kembali
+       ke halaman tidak boleh mengubah satu bait pun HTML, termasuk tombol berikon. */
+    expect(PORTO).not.toMatch(/` \$\{nilai\} `/);
     /* Tombol konsultasi memang berisi ikon, jadi sifat 'ekor' wajib dipakai di sana. */
     const medan = PORTO_GRUP.flatMap(g => g.medan).find(m => m.kunci === 'hero.wa');
     expect(medan?.sifat).toBe('ekor');

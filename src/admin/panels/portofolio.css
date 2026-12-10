@@ -115,6 +115,52 @@
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
 }
 
+.ad-porto-jumlah {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  color: var(--muted-foreground);
+  opacity: 0.72;
+}
+
+/* Satu medan = satu sel kisi. Pembungkus ini yang menandai medan ditimpa dan menempelkan
+   tombol "kembali ke teks HTML" di pojok, jadi Isian tidak perlu ikut berubah. */
+.ad-porto-medan {
+  position: relative;
+}
+
+.ad-porto-kisi .ad-porto-medan.is-beda > .ad-baris {
+  box-shadow: inset 2px 0 0 var(--primary);
+  padding-left: 10px;
+}
+
+/* Tombol pojok tidak boleh menimpa tulisan: baris keterangan diberi ruang kosong di kanan. */
+.ad-porto-medan.is-beda .ad-label {
+  padding-right: 58px;
+}
+
+.ad-porto-silang {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  letter-spacing: 0.3px;
+  color: var(--muted-foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.ad-porto-silang:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
 .ad-porto .ad-grup-kepala > p {
   padding: 0 12px 10px 32px;
   margin: 0;
