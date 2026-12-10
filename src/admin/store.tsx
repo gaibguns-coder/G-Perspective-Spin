@@ -11,13 +11,13 @@ import {
   saveContent,
   slugTautUnik,
   slugUnik,
-  tautanAman,
   type BlockKey,
   type MenuKey,
   type MenuSetting,
   type SiteContent,
   type TextSetting,
 } from '@/lib/settings';
+import { tautanAman } from '@/lib/tautan';
 
 /**
  * Satu draf untuk seluruh panel konten: setiap panel mengubah bagian yang sama,

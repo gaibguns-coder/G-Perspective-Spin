@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { ColorThemeKey } from './theme';
 import { BRAND, DEG_PER_DETIK, FAKTOR_KURSI, INITIAL_SLOT_COUNT, LAJU_EASE, LAMA_SOROT, PERSPECTIVE_DASAR, VIEW_ANGLE, type SpinDirection } from './motion';
 import { nomorWa, surel } from './kontak';
+import { tautanAman } from './tautan';
 
 /**
  * Setiap data yang tampil di halaman user dan admin punya tabel sendiri di Supabase:
@@ -44,6 +45,7 @@ export type MenuKey =
   | 'speed'
   | 'music'
   | 'sidePanel'
+  | 'portfolio'
   | 'footer'
   | 'adminButton';
 
@@ -125,20 +127,9 @@ export const kunciTaut = (slug: string) => `${TAUT_AWAL}${slug}`;
 export const adalahTaut = (key: string) => key.startsWith(TAUT_AWAL);
 
 /**
- * Pagar alamat: hanya `/relatif`, `#hash`, dan `https://penuh` yang diterima, sisanya
- * menjadi string kosong sehingga barisnya tidak pernah dirender sebagai tautan.
- * Bentuk ini yang menahan `javascript:`, `data:`, `//host`, spasi, kutip, dan sudut.
- * Nilai inilah yang masuk ke atribut href, jadi penyaringan tinggal di sini — jangan
- * dipindah ke komponen yang merender daftar.
+ * Pagar alamat tinggal di `src/lib/tautan.ts` supaya halaman portofolio bisa memakainya
+ * tanpa ikut menanggung modul ini (dan chunk Supabase di belakangnya).
  */
-export function tautanAman(nilai: unknown): string {
-  const s = String(nilai ?? '').trim();
-  if (!s || s.length > 500) return '';
-  if (/["'<>\\\s]/.test(s)) return '';
-  if (/^https:\/\/[^/]+\.\w/.test(s)) return s;
-  if (/^\/[^/]/.test(s) || /^#.+/.test(s)) return s;
-  return '';
-}
 
 /** Slug halaman dari alamat saat ini; `null` berarti pengunjung melihat galeri. */
 export function slugDariAlamat(): string | null {
@@ -350,6 +341,7 @@ export const DEFAULT_SETTINGS = {
     speed: menu('Slider kecepatan', 'Pengatur 0,2× sampai 3×.'),
     music: menu('Pemutar musik', 'Kotak hijau di pojok kiri bawah.'),
     sidePanel: menu('Tombol pengaturan', 'Ikon slider pembuka panel samping.'),
+    portfolio: menu('Tombol portofolio', 'Tautan "Portofolio" di ujung kanan bilah atas yang membuka halaman karya.'),
     footer: menu('Footer', 'Baris merek dan penghitung di dasar layar.'),
     adminButton: menu('Tombol kelola', 'Hanya muncul untuk akun admin.'),
   } satisfies Record<MenuKey, MenuSetting>,

@@ -206,21 +206,18 @@ export function PanelGerak() {
             />
           </Grup>
 
-          <Grup judul="Bilah atas" petunjuk="Baris paling atas galeri: logo, teks status, penghitung, dan bahasa.">
+          <Grup judul="Titik kedip" petunjuk="Dua titik kecil di bingkai HUD: satu di depan teks status pada bilah atas, satu di depan nama merek pada garis kaki.">
             <Baris
-              label="Titik status berkedip"
-              petunjuk="Titik kecil di depan tulisan “Sedang berputar” atau “Dijeda”. Dimatikan bila bilah atas ingin bersih."
+              label="Titik di bilah atas"
+              petunjuk="Titik di depan tulisan “Sedang berputar” atau “Dijeda”. Dimatikan bila bilah atas ingin bersih."
             >
-              <Sakelar checked={m.headerDot} onChange={headerDot => gerakBaru({ headerDot })} label="Titik status berkedip" />
+              <Sakelar checked={m.headerDot} onChange={headerDot => gerakBaru({ headerDot })} label="Titik di bilah atas" />
             </Baris>
-          </Grup>
-
-          <Grup judul="Garis kaki" petunjuk="Baris paling bawah galeri: nama merek, penghitung gambar, dan nomor halaman.">
             <Baris
-              label="Titik di depan nama merek"
-              petunjuk="Titik kecil yang bernapas di kiri bawah, tepat sebelum nama merek. Dimatikan bila garis kaki ingin bersih."
+              label="Titik di garis kaki"
+              petunjuk="Titik yang bernapas di kiri bawah, tepat sebelum nama merek. Dimatikan bila garis kaki ingin bersih."
             >
-              <Sakelar checked={m.footerDot} onChange={footerDot => gerakBaru({ footerDot })} label="Titik di depan nama merek" />
+              <Sakelar checked={m.footerDot} onChange={footerDot => gerakBaru({ footerDot })} label="Titik di garis kaki" />
             </Baris>
           </Grup>
 

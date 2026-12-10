@@ -36,11 +36,11 @@ import {
   slugTautUnik,
   slugUnik,
   tautanHal,
-  tautanAman,
   textOf,
   type MenuKey,
   type TextKey,
 } from '@/lib/settings';
+import { tautanAman } from '@/lib/tautan';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';

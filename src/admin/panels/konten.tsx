@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Ban, ExternalLink, FilePlus2, Globe, Search, Trash2, Type, ToggleRight } from 'lucide-react';
+import { Ban, ExternalLink, FilePlus2, FileText, Globe, Search, Trash2, Type, ToggleRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adalahHal, adalahTaut, daftarHalaman, kunciHal, kunciIsi, kunciJudul, menuOn, ruteHal, tautanHal, type MenuKey, type MenuSetting, type TextKey } from '@/lib/settings';
 import { Switch } from '@/components/ui/Switch';
@@ -276,6 +276,27 @@ export function PanelHalaman() {
           Buat halaman
         </Button>
       </form>
+
+      <Grup judul="Dua halaman yang sudah ada" petunjuk="Galeri dan portofolio berdiri sebagai halaman sendiri, dan pengaturannya juga dipisah: halaman bawaan tidak ikut tombol Simpan draf galeri.">
+        <div className="ad-hal-bawaan">
+          <a href="#/teks">
+            <Globe className="size-3.5 text-primary" />
+            <span>
+              <b>Galeri — /</b>
+              <small>Menu utama, teks, tata letak, dan warna kincin disunting dari panel Konsol dan Konten. Ikut tombol Simpan bersama.</small>
+            </span>
+            <em>ikut draf</em>
+          </a>
+          <a href="#/portofolio">
+            <FileText className="size-3.5 text-primary" />
+            <span>
+              <b>Portofolio — /portofolio.html</b>
+              <small>Menu atas, karya, kemampuan, cara kerja, dan tanya-jawab. Panel sendiri, menyimpan sendiri, tidak masuk draf galeri.</small>
+            </span>
+            <em>buka panel</em>
+          </a>
+        </div>
+      </Grup>
 
       {!halaman.length ? (
         <p className="ad-kosong">Belum ada halaman tambahan. Galeri tetap menjadi halaman utama.</p>

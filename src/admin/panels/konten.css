@@ -264,6 +264,61 @@
   text-decoration: underline;
 }
 
+/* Dua kartu pintas: halaman galeri dan halaman portofolio. Setiap baris menuju panel
+   miliknya sendiri, jadi suntingan portofolio tidak pernah masuk ke draf galeri.
+   Hanya .ad-hal-bawaan a yang disetel — tidak ada selector tautan umum di blok ini. */
+.ad-hal-bawaan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.ad-hal-bawaan a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 9px;
+  text-decoration: none;
+  color: inherit;
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ad-hal-bawaan a:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+
+.ad-hal-bawaan span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ad-hal-bawaan b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.ad-hal-bawaan small {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.ad-hal-bawaan em {
+  font: 500 10px/1.6 ui-monospace, monospace;
+  font-style: normal;
+  flex: none;
+  color: var(--muted-foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
 .ad-hal-aksi {
   display: inline-flex;
   align-items: center;

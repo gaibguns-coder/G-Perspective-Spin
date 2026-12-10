@@ -1,5 +1,6 @@
 import './portofolio.css';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
+import { terapkanPorto, type PortoData } from '@/lib/porto';
 import { pasangFx } from '@/lib/perangkat';
 
 /* Halaman ini berdiri sendiri (bukan React), jadi tangganya dipasang di sini juga. */
@@ -53,6 +54,25 @@ if (urlSupabase && kunciAnon) {
       const adaNomor = pasang('wa', wa ? `https://wa.me/${wa}` : '');
       const adaSurel = pasang('email', email ? `mailto:${email}` : '');
       if (adaNomor && adaSurel) document.querySelector('[data-kontak-catat]')?.remove();
+    })
+    .catch(() => undefined);
+
+  /**
+   * Suntingan teks halaman — judul, paragraf, isi kartu, kemampuan, langkah, tanya-jawab —
+   * disimpan sebagai satu objek di public.portofolio (migrasi 0023) dan dipasang ke DOM
+   * lewat peta medan di src/lib/porto.ts. Sekali lagi: REST biasa, bukan supabase-js,
+   * supaya halaman ini tetap tidak menarik chunk Supabase. Semua teks aslinya tetap ada
+   * di HTML dan itulah yang dibaca mesin cari; baris jsonb hanya menimpa medan yang
+   * benar-benar diisi, dan data terstruktur di <head> ikut ditulis ulang agar tidak
+   * berbeda dari yang terlihat.
+   */
+  fetch(`${urlSupabase}/rest/v1/portofolio?id=eq.1&select=data`, {
+    headers: { apikey: kunciAnon, authorization: `Bearer ${kunciAnon}` },
+  })
+    .then(jawab => (jawab.ok ? jawab.json() : null))
+    .then(baris => {
+      const data = Array.isArray(baris) ? (baris[0]?.data as PortoData | undefined) : undefined;
+      if (data) terapkanPorto(document, data);
     })
     .catch(() => undefined);
 }

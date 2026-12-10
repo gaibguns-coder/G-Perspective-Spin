@@ -617,9 +617,13 @@ export function Gallery() {
               </button>
             </div>
 
-            <a className="header-portfolio" href="/portofolio.html" rel="noopener">
-              {t('portfolio')}
-            </a>
+            {/* Tautan halaman karya: menyalanya dari tuas "Tombol portofolio",
+                tulisannya dari baris teks `portfolio`. */}
+            {tampil('portfolio') && (
+              <a className="header-portfolio" href="/portofolio.html" rel="noopener">
+                {t('portfolio')}
+              </a>
+            )}
 
             {tampil('sidePanel') && (
               <Button

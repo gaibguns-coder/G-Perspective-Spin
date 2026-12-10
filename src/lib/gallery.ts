@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { tautanAman } from './settings';
+import { portoBersih, type PortoData } from './porto';
+import { tautanAman } from './tautan';
 import { INITIAL_SLOT_COUNT } from './motion';
 
 export interface GalleryItem {
@@ -500,4 +501,23 @@ export function demoSlots(jumlah: number = INITIAL_SLOT_COUNT): GalleryItem[] {
     link_url: null,
     detail_urls: [],
   }));
+}
+
+/**
+ * Suntingan teks halaman /portofolio.html: satu baris jsonb di public.portofolio.
+ * Dibaca dan ditulis dari konsol saja — halaman publik mengambilnya lewat REST biasa
+ * di src/portofolio.ts supaya chunk Supabase tidak mendarat di sana.
+ */
+export async function bacaPortofolio(): Promise<PortoData> {
+  const { data, error } = await supabase.from('portofolio').select('data').eq('id', 1).maybeSingle();
+  /* Tabel belum dimigrasi bukan galat: halaman tetap memakai teks bawaan HTML. */
+  if (error || !data) return {};
+  return portoBersih(data.data);
+}
+
+export async function simpanPortofolio(data: PortoData): Promise<void> {
+  const { error } = await supabase
+    .from('portofolio')
+    .upsert({ id: 1, data: portoBersih(data), updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  if (error) throw new Error('Suntingan portofolio gagal disimpan.');
 }
