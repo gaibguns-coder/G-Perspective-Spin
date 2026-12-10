@@ -297,7 +297,17 @@ export function Gallery() {
         const tiles = ring.current.children;
         for (let i = 0; i < tiles.length; i++) {
           const tileAngle = (i * 360) / Math.max(count, 1) + angle.current;
-          (tiles[i] as HTMLElement).style.opacity = tileOpacity(tileAngle, m.fadePct).toFixed(2);
+          const pelat = tiles[i] as HTMLElement;
+          const kartu = pelat.firstElementChild as HTMLElement | null;
+          /* Sisi jauh tidak lagi dihilangkan: kartu dibalik menjadi pelat gelap supaya
+             lingkaran terbaca utuh, dan `.is-belakang::after` menutupi teks cermin. */
+          const hadap = Math.cos((tileAngle * Math.PI) / 180);
+          kartu?.classList.toggle('is-belakang', hadap < 0);
+          /* Redup tambahan khusus pelat, nol tepat di 90° supaya kartu tidak melompat
+             saat berpindah sisi; barisan depan tetap seterang pengaturan Gerak. */
+          pelat.style.opacity = (
+            Math.min(1, tileOpacity(tileAngle, m.fadePct)) * (1 - 0.55 * Math.max(0, -hadap))
+          ).toFixed(2);
         }
       }
       id = requestAnimationFrame(frame);
