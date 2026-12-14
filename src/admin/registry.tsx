@@ -1,10 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
-import { Database, FileText, Globe, ImageIcon, Info, LayoutDashboard, LayoutGrid, Link2, Move3d, Music, Palette, ToggleRight, Type } from 'lucide-react';
+import { Database, FileText, Fingerprint, Globe, ImageIcon, Info, LayoutDashboard, LayoutGrid, Link2, Move3d, Music, Palette, ToggleRight, Type } from 'lucide-react';
 import { PanelGerak } from './panels/gerak';
 import { PanelLetak } from './panels/tata-letak';
 import { PanelLagu, PanelGambar } from './panels/pustaka';
 import { PanelHalaman, PanelMenu, PanelTeks } from './panels/konten';
 import { PanelPortofolio } from './panels/portofolio';
+import { PanelPengunjung } from './panels/pengunjung';
 import { PanelRingkas } from './panels/ringkas';
 import { PanelBasisData, PanelMeta, PanelTampilan } from './panels/situs';
 import { PanelTautan } from './panels/tautan';
@@ -35,6 +36,15 @@ export const PANEL: PanelDef[] = [
     petunjuk: 'Angka nyata: teks, menu, foto, dan yang belum selesai',
     jenis: 'draf',
     render: () => <PanelRingkas />,
+  },
+  {
+    id: 'pengunjung',
+    label: 'Pengunjung',
+    grup: 'Konsol',
+    ikon: Fingerprint,
+    petunjuk: 'Siapa yang membuka situs, memakai apa, dan menekan apa — dibaca, tidak menyimpan alamat internet',
+    jenis: 'langsung',
+    render: () => <PanelPengunjung />,
   },
   {
     id: 'teks',

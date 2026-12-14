@@ -5,6 +5,7 @@ import { colorThemes, paletteColors, type ColorThemeKey } from '@/lib/theme';
 import { pakaiJebakanFokus } from '@/lib/fokus';
 import { bahasaAktif, t, ubahBahasa, LABEL_BAHASA, type Bahasa } from '@/lib/bahasa';
 import { useFullscreen, usePwaInstall } from '@/lib/pwa';
+import { jejakAksi } from '@/lib/jejak';
 
 interface Props {
   open: boolean;
@@ -63,7 +64,7 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
             </div>
             <div className="segmented">
               {(['id', 'en'] as Bahasa[]).map(b => (
-                <button key={b} type="button" data-active={bahasaAktif() === b} onClick={() => ubahBahasa(b)}>
+                <button key={b} type="button" data-active={bahasaAktif() === b} onClick={() => { jejakAksi('bahasa'); ubahBahasa(b); }}>
                   {b === 'id' ? 'Bahasa Indonesia' : 'English'}
                 </button>
               ))}
@@ -134,12 +135,15 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
                   className="panel-action"
                   variant={install.dapatPasang ? 'default' : 'outline'}
                   disabled={!install.dapatPasang}
-                  onClick={() => void install.pasang()}
+                  onClick={() => {
+                    jejakAksi('pasang');
+                    void install.pasang();
+                  }}
                 >
                   <Download className="size-4" />
                   {install.dapatPasang ? t('instalApp') : t('instalChrome')}
                 </Button>
-                <Button className="panel-action" variant="outline" onClick={() => void install.salinAlamat()}>
+                <Button className="panel-action" variant="outline" onClick={() => { jejakAksi('salin'); void install.salinAlamat(); }}>
                   {install.tersalin ? <Check className="size-4" /> : <Copy className="size-4" />}
                   {install.tersalin ? t('alamatTersalin') : `${t('salinAlamat')}: ${install.alamat}`}
                 </Button>
@@ -172,7 +176,7 @@ export function SidePanel({ open, onClose, theme, onTheme, colorTheme, onColorTh
                 )}
               </>
             )}
-            <Button className="panel-action" variant="outline" onClick={() => void fullscreen.ubah()}>
+            <Button className="panel-action" variant="outline" onClick={() => { jejakAksi('layar_penuh'); void fullscreen.ubah(); }}>
               {fullscreen.aktif ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
               {fullscreen.aktif ? t('keluarPenuh') : t('layarPenuh')}
             </Button>

@@ -2,7 +2,9 @@
    pemasangan aplikasi (ikon sendiri di HP/desktop) dan situs tetap terbuka tanpa jaringan.
    Hanya berkas dari alamat situs ini yang disimpan; gambar dan musik dari Supabase
    selalu diambil segar agar suntingan admin langsung terlihat. */
-const NAMA_CACHE = 'gspin-v23';
+/* v24: cangkang galeri, portofolio, dan konsol berganti hash aset (penangkap kunjungan
+   + panel Pengunjung) — tanpa kenaikan nama, pengunjung lama tetap disajikan berkas lama. */
+const NAMA_CACHE = 'gspin-v24';
 const INTI = [
   '/',
   '/index.html',

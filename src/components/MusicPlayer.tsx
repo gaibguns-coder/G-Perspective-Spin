@@ -20,6 +20,7 @@ import { Slider } from './ui/Slider';
 import { listSongs, persistSongOrder, type SongItem } from '@/lib/gallery';
 import { t } from '@/lib/bahasa';
 import { NOT_CONFIGURED_MESSAGE } from '@/lib/supabase';
+import { jejakAksi } from '@/lib/jejak';
 
 export type { SongItem };
 
@@ -99,9 +100,11 @@ export function MusicPlayer({
     const audio = audioRef.current;
     if (!audio || !currentSong) return;
     if (isPlaying) {
+      jejakAksi('jeda_musik');
       audio.pause();
       setIsPlaying(false);
     } else {
+      jejakAksi('putar_musik');
       audio
         .play()
         .then(() => setIsPlaying(true))
@@ -137,6 +140,7 @@ export function MusicPlayer({
   const toggleMute = () => {
     const audio = audioRef.current;
     if (!audio) return;
+    jejakAksi('bisu_musik');
     if (isMuted) {
       audio.volume = volume;
       setIsMuted(false);

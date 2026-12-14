@@ -1071,8 +1071,10 @@ describe('dua bahasa dengan bawaan Indonesia', () => {
   it('sakelar bahasa di bilah atas memakai pill dua tombol', () => {
     expect(TSX).toMatch(/const \[bahasa, pilihBahasa\] = pakaiBahasa\(\)/);
     expect(TSX).toMatch(/<div className="pilih-bahasa" role="group" aria-label=\{LABEL_BAHASA\}>/);
-    expect(TSX).toMatch(/data-aktif=\{bahasa === 'id'\} aria-pressed=\{bahasa === 'id'\} onClick=\{\(\) => pilihBahasa\('id'\)\}>\s*\n\s*ID\s*\n\s*<\/button>/);
-    expect(TSX).toMatch(/data-aktif=\{bahasa === 'en'\} aria-pressed=\{bahasa === 'en'\} onClick=\{\(\) => pilihBahasa\('en'\)\}>\s*\n\s*EN\s*\n\s*<\/button>/);
+    /* Ganti bahasa ikut dihitung sebagai kunjungan, jadi bodinya dua pernyataan:
+       yang diuji tetap pill dua tombol dengan tulisan kamus, bukan isi penanganannya. */
+    expect(TSX).toMatch(/data-aktif=\{bahasa === 'id'\} aria-pressed=\{bahasa === 'id'\} onClick=\{\(\) => \{ jejakAksi\('bahasa'\); pilihBahasa\('id'\); \}\}>\s*\n\s*ID\s*\n\s*<\/button>/);
+    expect(TSX).toMatch(/data-aktif=\{bahasa === 'en'\} aria-pressed=\{bahasa === 'en'\} onClick=\{\(\) => \{ jejakAksi\('bahasa'\); pilihBahasa\('en'\); \}\}>\s*\n\s*EN\s*\n\s*<\/button>/);
   });
 
   it('teks bawaan diterjemahkan kamus, tulisan pengelola pakai kolom en', () => {

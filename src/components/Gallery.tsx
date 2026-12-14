@@ -55,7 +55,8 @@ import {
 } from '@/lib/settings';
 import { checkAdminAccess, daftarGambar, demoSlots, gambarWebp, KARYA_LEBAR, KARYA_TINGGI, listGallery, tautanJudul, type GalleryItem } from '@/lib/gallery';
 import { contohSlot, contohTeks } from '@/lib/contoh';
-import { NOT_CONFIGURED_MESSAGE, supabase } from '@/lib/supabase';
+import { NOT_CONFIGURED_MESSAGE, SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from '@/lib/supabase';
+import { jejakAksi, mulaiJejak } from '@/lib/jejak';
 import { PERSPECTIVE_DASAR, advanceRotation, easeFaktor, radiusRing, tileOpacity } from '@/lib/motion';
 
 const awal = bacaPreferensi();
@@ -213,6 +214,10 @@ export function Gallery() {
         /* Metadata mengikuti bahasa: mode Inggris memakai judul/deskripsi bawaan EN
            selama admin belum menulis versinya sendiri di site_info. */
         terapkanMeta(terjemahInfo(next.info, DEFAULT_INFO));
+        /* Pengukur baru boleh hidup sesudah site_info dibaca: tuas `jejak` adalah
+           mati-hidupnya, dan menyalakannya sebelum itu berarti mengirim detak yang
+           baru saja dimatikan pengelola. `mulaiJejak` hanya efektif sekali per muatan. */
+        if (next.info.jejak) mulaiJejak({ url: SUPABASE_URL, kunci: SUPABASE_ANON_KEY, situs: 'galeri' });
         const pref = bacaPreferensi();
         if (!pref.theme) setTheme(next.appearance.theme);
         if (!pref.colorTheme) setColorTheme(next.appearance.colorTheme);
@@ -324,6 +329,7 @@ export function Gallery() {
 
   /** Menutup layar penuh sekalian membersihkan alamat kartunya dari bilah alamat. */
   function tutupLayar() {
+    jejakAksi('tutup_karya');
     setSelected(null);
     setHovering(false);
     if (posisiKarya(window.location.hash)) window.location.hash = '/';
@@ -503,6 +509,7 @@ export function Gallery() {
   const teksBilah = membuka ? namaHalAktif : ada(statusKey) ? isi(statusKey) : '';
 
   function pilihTheme(next: 'dark' | 'light') {
+    jejakAksi('tema');
     setTheme(next);
     simpanPreferensi({ theme: next });
     if (next === 'light') {
@@ -515,16 +522,19 @@ export function Gallery() {
   }
 
   function pilihPalet(next: ColorThemeKey) {
+    jejakAksi('palet');
     setColorTheme(next);
     simpanPreferensi({ colorTheme: next });
   }
 
   function pilihArah(next: 'left' | 'right') {
+    jejakAksi('arah');
     setDirection(next);
     simpanPreferensi({ direction: next });
   }
 
   function pilihKecepatan(next: number) {
+    jejakAksi('kecepatan');
     setSpeed(next);
     simpanPreferensi({ speed: next });
   }
@@ -544,6 +554,7 @@ export function Gallery() {
     /* Panel pengaturan menutupi panggung; kalau keduanya terbuka, dua jebakan fokus
        akan berebut satu tombol Tab, jadi yang di belakang ditutup lebih dulu. */
     setPanelOpen(false);
+    jejakAksi('buka_karya');
     setSelected(item);
     setDetailAktif(0);
     if (posisiKarya(window.location.hash) !== posisi) window.location.hash = ruteKarya(posisi);
@@ -558,6 +569,8 @@ export function Gallery() {
       setStatusBagi('');
       return;
     }
+    /* Hanya yang benar-benar terjadi: sheet yang dibatalkan atau klip yang ditolak bukan "bagikan". */
+    if (hasil.berhasil) jejakAksi(hasil.metode === 'share' ? 'bagikan' : 'salin');
     setStatusBagi(
       !hasil.berhasil
         ? t('salinGagal')
@@ -609,10 +622,10 @@ export function Gallery() {
                 menemukannya tanpa mencari; pilihan disimpan per perangkat. */}
             <div className="pilih-bahasa" role="group" aria-label={LABEL_BAHASA}>
               <Languages className="size-3.5 text-primary" aria-hidden="true" />
-              <button type="button" data-aktif={bahasa === 'id'} aria-pressed={bahasa === 'id'} onClick={() => pilihBahasa('id')}>
+              <button type="button" data-aktif={bahasa === 'id'} aria-pressed={bahasa === 'id'} onClick={() => { jejakAksi('bahasa'); pilihBahasa('id'); }}>
                 ID
               </button>
-              <button type="button" data-aktif={bahasa === 'en'} aria-pressed={bahasa === 'en'} onClick={() => pilihBahasa('en')}>
+              <button type="button" data-aktif={bahasa === 'en'} aria-pressed={bahasa === 'en'} onClick={() => { jejakAksi('bahasa'); pilihBahasa('en'); }}>
                 EN
               </button>
             </div>
@@ -620,7 +633,7 @@ export function Gallery() {
             {/* Tautan halaman karya: menyalanya dari tuas "Tombol portofolio",
                 tulisannya dari baris teks `portfolio`. */}
             {tampil('portfolio') && (
-              <a className="header-portfolio" href="/portofolio.html" rel="noopener">
+              <a className="header-portfolio" href="/portofolio.html" rel="noopener" onClick={() => jejakAksi('buka_portofolio')}>
                 {t('portfolio')}
               </a>
             )}

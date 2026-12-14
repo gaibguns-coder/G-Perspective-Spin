@@ -237,6 +237,14 @@ export interface SiteInfo {
   whatsapp: string;
   /** Alamat surel untuk `mailto:` portofolio; kosong = bawaan HTML. */
   email: string;
+  /**
+   * Tuas perekaman kunjungan (migrasi 0025). Hanya dibaca di sini: kolomnya sengaja tidak
+   * masuk batch mana pun di `saveContent()`, supaya tab konsol yang drafnya basi tidak bisa
+   * menimpa keputusan pengelola yang baru. Yang menulis hanya panel Pengunjung.
+   */
+  jejak: boolean;
+  /** Masa simpan baris kunjungan dalam hari; nilai di luar 7–730 ditolak CHECK basis data. */
+  jejakHari: number;
 }
 
 export interface SiteContent {
@@ -404,6 +412,8 @@ export const DEFAULT_INFO: SiteInfo = {
   // portofolio.html, dan nilai di sini hanya menimpanya bila admin mengisinya.
   whatsapp: '',
   email: '',
+  jejak: true,
+  jejakHari: 180,
 };
 
 export function kontenBawaan(): SiteContent {
@@ -643,6 +653,11 @@ export function gabung(
     lang: str(info?.lang, DEFAULT_INFO.lang),
     whatsapp: nomorWa(info?.whatsapp),
     email: surel(info?.email),
+    // Dibaca lewat select('*'), jadi kolom migrasi 0025 ikut sampai ke konsol dan gerbang
+    // penangkap di galeri. Kolom yang belum ada (proyek lama) kembali ke bawaan: menyala,
+    // karena tanpa baris jejak memang tidak ada yang salah.
+    jejak: bool(info?.jejak, DEFAULT_INFO.jejak),
+    jejakHari: angka(info?.jejak_hari, 7, 730, DEFAULT_INFO.jejakHari),
   };
   return hasil;
 }

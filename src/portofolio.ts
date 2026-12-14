@@ -2,6 +2,7 @@ import './portofolio.css';
 import { nomorWa, sisaKueri, surel } from '@/lib/kontak';
 import { terapkanPorto, type PortoData } from '@/lib/porto';
 import { pasangFx } from '@/lib/perangkat';
+import { jejakAksi, mulaiJejak } from '@/lib/jejak';
 
 /* Halaman ini berdiri sendiri (bukan React), jadi tangganya dipasang di sini juga. */
 pasangFx();
@@ -58,6 +59,23 @@ if (urlSupabase && kunciAnon) {
     .catch(() => undefined);
 
   /**
+   * Tuas perekaman dibaca dengan permintaannya sendiri. Digabung ke SELECT kontak memang
+   * lebih hemat satu panggilan, tapi kalau migrasi 0025 belum ditempel kolom `jejak` tidak
+   * ada, seluruh permintaan itu gagal 400, dan tombol kontak ikut kehilangan nomornya —
+   * kerusakan yang tidak ada hubungannya dengan pengukur.
+   */
+  fetch(`${urlSupabase}/rest/v1/site_info?id=eq.1&select=jejak`, {
+    headers: { apikey: kunciAnon, authorization: `Bearer ${kunciAnon}` },
+  })
+    .then(jawab => (jawab.ok ? jawab.json() : null))
+    .then(baris => {
+      /* Baris yang belum punya kolom berarti pengukur belum pernah dimatikan: nyala bawaan. */
+      const mati = Array.isArray(baris) && baris[0]?.jejak === false;
+      if (!mati) mulaiJejak({ url: urlSupabase, kunci: kunciAnon, situs: 'karya' });
+    })
+    .catch(() => undefined);
+
+  /**
    * Suntingan teks halaman — judul, paragraf, isi kartu, kemampuan, langkah, tanya-jawab —
    * disimpan sebagai satu objek di public.portofolio (migrasi 0023) dan dipasang ke DOM
    * lewat peta medan di src/lib/porto.ts. Sekali lagi: REST biasa, bukan supabase-js,
@@ -76,3 +94,10 @@ if (urlSupabase && kunciAnon) {
     })
     .catch(() => undefined);
 }
+
+/**
+ * Hitungan tindakan tidak menunggu konfigurasi apa pun: `jejakAksi` hanya menulis ke
+ * penyimpanan sesi, dan detak berikutnya yang membawanya. Kalau tuas ternyata mati,
+ * fungsi server menolak barisnya dan tally ini tidak pernah ke mana-mana.
+ */
+document.querySelectorAll('a[data-kontak]').forEach(tautan => tautan.addEventListener('click', () => jejakAksi('kontak')));

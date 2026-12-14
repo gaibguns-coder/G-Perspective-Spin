@@ -53,7 +53,10 @@ describe('tombol portofolio di bilah atas punya tuas sendiri', () => {
   });
 
   it('tautan dirender hanya bila tuas menyala dan tulisannya tetap dari kamus teks', () => {
-    expect(TAMPIL).toMatch(/\{tampil\('portfolio'\) && \(\s*<a className="header-portfolio" href="\/portofolio\.html" rel="noopener">\s*\{t\('portfolio'\)\}/);
+    /* Dua potongan, bukan satu pola panjang: badan onClick berisi "=>", jadi pengulangan
+       yang menghindari ">" berhenti di tengah tag alih-alih di penutupnya. */
+    expect(TAMPIL).toMatch(/\{tampil\('portfolio'\) && \(\s*<a className="header-portfolio" href="\/portofolio\.html" rel="noopener"/);
+    expect(TAMPIL).toMatch(/className="header-portfolio"[\s\S]{0,140}>\s*\{t\('portfolio'\)\}\s*\n\s*<\/a>/);
     expect([...TAMPIL.matchAll(/className="header-portfolio"/g)].length).toBe(1);
     expect(BAHASA).toMatch(/portfolio: \['Portofolio', 'Portfolio'\]/);
   });
