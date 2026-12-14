@@ -445,7 +445,13 @@ export function mulaiJejak(cfg: JejakSetelan): void {
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') terlihat = Date.now();
-      else simpan(tutupJendela(ambil()));
+      else {
+        /* Tab yang disembunyikan bisa tidak pernah kembali — ponsel membunuh tab latar
+           tanpa memberi `pagehide`, dan detak per menit tidak berjalan di sana. Kirim
+           sekarang supaya detik dan klik terakhir tidak ikut hilang bersama tab-nya. */
+        simpan(tutupJendela(ambil()));
+        kirim(cfg, sidik, perangkat);
+      }
     });
 
     /* Detak berjalan per menit, jadi tab yang ditutup lebih awal kehilangan seluruh

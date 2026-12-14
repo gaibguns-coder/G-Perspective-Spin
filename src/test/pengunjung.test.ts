@@ -62,6 +62,13 @@ describe('penangkap kunjungan tetap sebuah daun', () => {
     expect(PENANGKAP).toMatch(/keepalive: true/);
   });
 
+  it('tab yang disembunyikan juga mengirim detak, karena bisa tak pernah ditutup rapi', () => {
+    /* Ponsel membunuh tab latar tanpa `pagehide`; tanpa kiriman di sini detik dan
+       klik terakhir ikut hilang, dan detak per menit memang tidak berjalan di latar. */
+    const blok = potong(PENANGKAP, "document.addEventListener('visibilitychange'", '/* Detak berjalan per menit');
+    expect(blok).toMatch(/simpan\(tutupJendela\(ambil\(\)\)\);\s*\n\s*kirim\(cfg, sidik, perangkat\);/);
+  });
+
   it('tuas perekaman dibaca sebelum penangkap boleh hidup di galeri', () => {
     const blok = potong(TAMPIL, 'void loadContent()', '.catch(');
     expect(blok).toMatch(/if \(next\.info\.jejak\) mulaiJejak\(\{ url: SUPABASE_URL, kunci: SUPABASE_ANON_KEY, situs: 'galeri' \}\)/);
@@ -209,6 +216,33 @@ describe('migrasi 0025 menegakkan janji privasinya di database', () => {
   it('pembaca mengirim sidik utuh supaya tombol hapus bisa mencocokkan barisnya', () => {
     expect(MIGRASI).toMatch(/'sidik', k\.sidik/);
     expect(MIGRASI).not.toMatch(/'sidik', left\(/);
+  });
+});
+
+describe('kartu kunjungan dan bilah lompat terbaca manusia', () => {
+  it('situs disimpan sebagai kunci, ditampilkan sebagai nama', () => {
+    expect(PANEL).toContain("const SITUS: Record<string, string> = { galeri: 'Galeri', karya: 'Halaman karya' };");
+    expect(PANEL).toMatch(/nilai=\{SITUS\[k\.situs\] \?\? \(k\.situs \|\| '—'\)\}/);
+  });
+
+  it('waktu sesi di kartu memakai bentuk yang sama dengan kepala kartu', () => {
+    /* Server mengirim dinding WIB tanpa penanda zona; `capWib` yang memecahnya. */
+    expect(PANEL).toMatch(/Fakta label="Mulai sesi" nilai=\{capWib\(k\.mulai\)\}/);
+    expect(PANEL).toMatch(/Fakta label="Akhir detak" nilai=\{capWib\(k\.akhir\)\}/);
+  });
+
+  it('tiap tombol lompat punya jangkar bagiannya', () => {
+    expect(PANEL).toMatch(/aria-label="Lompat ke bagian laporan"/);
+    expect(PANEL).toMatch(/scrollIntoView/);
+    const nav = potong(PANEL, 'const LOMPAT', '];');
+    const ids = [...nav.matchAll(/\['(pv-[a-z]+)'/g)].map(m => m[1]);
+    expect(ids).toEqual(['pv-seri', 'pv-jam', 'pv-asal', 'pv-alat', 'pv-halaman', 'pv-aksi', 'pv-kunjungan', 'pv-mutu', 'pv-setelan']);
+    /* Bagian dari JEJAK_GRUP mendapat id lewat ID_GRUP[i]; sisanya id literal. */
+    expect(PANEL).toMatch(/const ID_GRUP = \['pv-asal', 'pv-alat', 'pv-halaman', 'pv-aksi'\];/);
+    expect(PANEL).toMatch(/<section key=\{g\.judul\} id=\{ID_GRUP\[i\]\} className="ad-pv-grup">/);
+    for (const id of ['pv-seri', 'pv-jam', 'pv-kunjungan', 'pv-mutu', 'pv-setelan']) {
+      expect(PANEL.match(new RegExp(`id="${id}"`, 'g'))?.length ?? 0, id).toBe(1);
+    }
   });
 });
 

@@ -167,7 +167,7 @@ export const JEJAK_GRUP: { judul: string; catatan: string; isi: { kunci: string;
     judul: 'Halaman yang dibuka',
     catatan: 'Satu baris per tab, bukan per halaman: "situs" ditulis pada detak pertama dan tidak pernah ditimpa, sedangkan seluruh jalur yang dilewati menumpuk di kolom alamat.',
     isi: [
-      { kunci: 'situs', judul: 'Tempat sesi bermula', ket: 'galeri atau halaman portofolio, dari detak pertama' },
+      { kunci: 'situs', judul: 'Tempat sesi bermula', ket: 'nilai tersimpan galeri / karya, dari detak pertama' },
       { kunci: 'halaman', judul: 'Alamat yang disentuh', ket: 'path + hash, maksimal 12 per sesi' },
     ],
   },

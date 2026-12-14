@@ -99,6 +99,44 @@
   white-space: nowrap;
 }
 
+/* ── bilah lompat ──────────────────────────────────────────────────────── */
+.ad-pv-lompat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.ad-pv-lompat button {
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.2px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.ad-pv-lompat button:hover {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+
+.ad-pv-lompat button:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--primary) 60%, transparent);
+  outline-offset: 1px;
+}
+
+/* Jangkar bagian: judul tidak menempel tepat di tepi atas area gulir. */
+.ad-pv-grup[id],
+.ad-pv-setelan {
+  scroll-margin-top: 8px;
+}
+
 /* ── keadaan ───────────────────────────────────────────────────────────── */
 .ad-pv-mati {
   display: flex;

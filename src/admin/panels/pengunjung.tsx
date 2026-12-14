@@ -35,6 +35,23 @@ const ANGKA = new Intl.NumberFormat('id-ID');
 const SATU = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const MODE_URUT: JejakMode[] = ['jam', 'hari', 'minggu', 'bulan'];
 const POTONG = [10, 15, 25, 40];
+/** Nilai kolom `situs` apa adanya (ditulis penangkap) → nama yang enak dibaca. */
+const SITUS: Record<string, string> = { galeri: 'Galeri', karya: 'Halaman karya' };
+/** Urutan sama dengan JEJAK_GRUP, dipakai bilah lompat dan jangkar bagiannya. */
+const ID_GRUP = ['pv-asal', 'pv-alat', 'pv-halaman', 'pv-aksi'];
+
+/** Bagian laporan ini panjang; bilah lompat menghemat gulir dari atas ke bawah. */
+const LOMPAT: [string, string][] = [
+  ['pv-seri', 'Deret'],
+  ['pv-jam', 'Jam sibuk'],
+  ['pv-asal', 'Dari mana'],
+  ['pv-alat', 'Memakai apa'],
+  ['pv-halaman', 'Halaman'],
+  ['pv-aksi', 'Tindakan'],
+  ['pv-kunjungan', 'Kunjungan'],
+  ['pv-mutu', 'Mutu'],
+  ['pv-setelan', 'Setelan'],
+];
 
 /** `awal` dari server adalah timestamp WIB TANPA penanda zona: dipecah per bagian, bukan new Date(). */
 function tanggal(iso: string): { y: number; m: number; d: number; j: number; menit: number } | null {
@@ -156,6 +173,12 @@ export function PanelPengunjung() {
 
   const cfg = JEJAK_RENTANG[mode];
 
+  const lompat = (id: string) => {
+    /* Gulirnya terjadi di dalam `.ad-utama`; `scrollIntoView` mengurus keduanya. */
+    const perilaku = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    document.getElementById(id)?.scrollIntoView({ behavior: perilaku, block: 'start' });
+  };
+
   return (
     <div className="ad-isi">
       <div className="ad-kepala">
@@ -248,7 +271,7 @@ export function PanelPengunjung() {
                 <Kpi label="Pengunjung" nilai={ANGKA.format(r.pengunjung)} ket="perangkat berbeda di rentang ini" />
                 <Kpi label="Kunjungan" nilai={ANGKA.format(r.kunjungan)} ket="sesi yang tercatat" />
                 <Kpi label="Halaman dilihat" nilai={ANGKA.format(r.views)} ket="total pandangan halaman" />
-                <Kpi label="Waktu dibaca" nilai={umur(r.detik)} ket="dibagi ke semua sesi" />
+                <Kpi label="Waktu dibaca" nilai={umur(r.detik)} ket="detik dengan tab terlihat" />
                 <Kpi
                   label="Kelola masuk"
                   nilai={ANGKA.format(r.akun)}
@@ -283,11 +306,19 @@ export function PanelPengunjung() {
             </span>
           </div>
 
+          <nav className="ad-pv-lompat" aria-label="Lompat ke bagian laporan">
+            {LOMPAT.map(([id, label]) => (
+              <button key={id} type="button" onClick={() => lompat(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+
           <Seri rows={lap.seri ?? []} mode={mode} />
           <JamPeta rows={lap.jam ?? []} />
 
-          {JEJAK_GRUP.map(g => (
-            <section key={g.judul} className="ad-pv-grup">
+          {JEJAK_GRUP.map((g, i) => (
+            <section key={g.judul} id={ID_GRUP[i]} className="ad-pv-grup">
               <div className="ad-pv-grup-kepala">
                 <h4>{g.judul}</h4>
                 <p>{g.catatan}</p>
@@ -300,7 +331,7 @@ export function PanelPengunjung() {
             </section>
           ))}
 
-          <section className="ad-pv-grup">
+          <section id="pv-kunjungan" className="ad-pv-grup">
             <div className="ad-pv-grup-kepala">
               <h4>Kunjungan terakhir</h4>
               <p>
@@ -338,7 +369,7 @@ export function PanelPengunjung() {
           </section>
 
           {lap.mutu && (
-            <section className="ad-pv-grup">
+            <section id="pv-mutu" className="ad-pv-grup">
               <div className="ad-pv-grup-kepala">
                 <h4>Seberapa lengkap bacaannya</h4>
                 <p>
@@ -371,7 +402,7 @@ export function PanelPengunjung() {
         </>
       )}
 
-      <section className="ad-pv-setelan">
+      <section id="pv-setelan" className="ad-pv-setelan">
         <h4>Setelan perekaman</h4>
         <p>
           Dua nilai ini hidup di barisnya sendiri pada <code>site_info</code> (<code>jejak</code>, <code>jejak_hari</code>) dan sengaja
@@ -430,7 +461,7 @@ function Seri({ rows, mode }: { rows: NonNullable<JejakLaporan['seri']>; mode: J
   const langkah = Math.max(1, Math.ceil(rows.length / 12));
   const adaIsi = rows.some(s => s.sesi > 0);
   return (
-    <section className="ad-pv-grup">
+    <section id="pv-seri" className="ad-pv-grup">
       <div className="ad-pv-grup-kepala">
         <h4>Per {mode === 'jam' ? 'jam' : mode === 'hari' ? 'hari' : mode === 'minggu' ? 'minggu' : 'bulan'}</h4>
         <p>Periode yang kosong tetap dikirim sebagai nol, jadi grafik tidak pernah menyamar sebagai “tidak ada waktu”.</p>
@@ -501,7 +532,7 @@ function Seri({ rows, mode }: { rows: NonNullable<JejakLaporan['seri']>; mode: J
 function JamPeta({ rows }: { rows: NonNullable<JejakLaporan['jam']> }) {
   const maks = Math.max(0, ...rows.map(j => j.sesi));
   return (
-    <section className="ad-pv-grup">
+    <section id="pv-jam" className="ad-pv-grup">
       <div className="ad-pv-grup-kepala">
         <h4>Jam sibuk (WIB)</h4>
         <p>Tinggi batang = jumlah kunjungan yang berakhir di jam itu; label ditulis tiap tiga jam supaya muat.</p>
@@ -611,7 +642,7 @@ function Kartu({
       </header>
 
       <div className="ad-pv-fakta">
-        <Fakta label="Situs" nilai={k.situs || '—'} />
+        <Fakta label="Situs" nilai={SITUS[k.situs] ?? (k.situs || '—')} />
         <Fakta label="Peramban" nilai={k.peramban || '—'} />
         <Fakta label="Sistem" nilai={k.os || '—'} />
         <Fakta label="Platform" nilai={`${k.platform || '—'} · ${k.bahasa || '—'}`} />
@@ -624,7 +655,7 @@ function Kartu({
         <Fakta label="Layar" nilai={`${k.layar || '—'} · ${k.viewport || '—'}`} />
         <Fakta label="Jaringan" nilai={k.jaringan || '—'} />
         <Fakta label="Sidik perangkat" nilai={k.sidik ? `${k.sidik.slice(0, 12)}…` : '—'} mono />
-        <Fakta label="Mulai sesi" nilai={k.mulai || '—'} />
+        <Fakta label="Mulai sesi" nilai={capWib(k.mulai)} />
       </div>
 
       {aksi.length > 0 && (
@@ -650,7 +681,7 @@ function Kartu({
           <Fakta label="Mode gelap" nilai={k.gelap == null ? '—' : k.gelap ? 'ya' : 'tidak'} />
           <Fakta label="RTT" nilai={k.rtt == null ? '—' : `${ANGKA.format(k.rtt)} ms`} />
           <Fakta label="Downlink" nilai={k.downlink == null ? '—' : `${SATU.format(k.downlink)} Mb/s`} />
-          <Fakta label="Akhir detak" nilai={k.akhir || '—'} />
+          <Fakta label="Akhir detak" nilai={capWib(k.akhir)} />
           <Fakta label="Nomor sesi" nilai={k.sesi || '—'} mono />
         </div>
         {halaman.length > 0 && (
